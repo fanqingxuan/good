@@ -103,35 +103,35 @@ export default {
           title: '分类管理',
           description: '管理产品分类',
           icon: 'el-icon-folder',
-          color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+          color: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
           path: '/category/index'
         },
         {
           title: '自定义属性',
           description: '配置分类属性',
           icon: 'el-icon-setting',
-          color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+          color: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
           path: '/custom-attr/index'
         },
         {
           title: '产品管理',
           description: '管理产品信息',
           icon: 'el-icon-goods',
-          color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+          color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
           path: '/product/index'
         },
         {
           title: '订单管理',
           description: '管理订单信息',
           icon: 'el-icon-document',
-          color: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+          color: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
           path: '/order/index'
         },
         {
           title: '用户管理',
           description: '管理系统用户',
           icon: 'el-icon-user',
-          color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+          color: 'linear-gradient(135deg, #f5222d 0%, #cf1322 100%)',
           path: '/user/index'
         }
       ]
@@ -180,7 +180,7 @@ export default {
 }
 
 .welcome-section {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #1890ff 0%, #0050b3 100%);
   border-radius: $border-radius-large;
   padding: 40px;
   margin-bottom: 24px;
@@ -280,19 +280,19 @@ export default {
     }
 
     &.stat-card-primary .stat-icon {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     }
 
     &.stat-card-success .stat-icon {
-      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%);
     }
 
     &.stat-card-warning .stat-icon {
-      background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+      background: linear-gradient(135deg, #faad14 0%, #d48806 100%);
     }
 
     &.stat-card-info .stat-icon {
-      background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      background: linear-gradient(135deg, #13c2c2 0%, #08979c 100%);
     }
   }
 }

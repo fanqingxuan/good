@@ -1,13 +1,13 @@
-// 主题色系 - 现代化商业配色
-$primary-color: #667eea;
-$primary-light: #8899f2;
-$primary-dark: #5568d3;
-$primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+// 主题色系 - 现代科技蓝配色
+$primary-color: #1890ff;
+$primary-light: #40a9ff;
+$primary-dark: #096dd9;
+$primary-gradient: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
 
-$secondary-color: #764ba2;
+$secondary-color: #096dd9;
 $success-color: #52c41a;
 $warning-color: #faad14;
-$danger-color: #f5222d;
+$danger-color: #ff4d4f;
 $info-color: #1890ff;
 
 // 文字颜色
@@ -41,12 +41,12 @@ $border-radius-round: 20px;
 
 // 侧边栏
 $sideBarWidth: 210px;
-$menuBg: #304156;
+$menuBg: #001529;
 $menuText: #bfcbd9;
-$menuActiveText: #667eea;
-$menuHover: #263445;
-$subMenuBg: #1f2d3d;
-$subMenuHover: #001528;
+$menuActiveText: #1890ff;
+$menuHover: #002140;
+$subMenuBg: #000c17;
+$subMenuHover: #001529;
 $subMenuActiveText: #f4f4f5;
 
 // 导航栏

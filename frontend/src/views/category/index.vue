@@ -265,7 +265,7 @@ export default {
   .id-badge {
     display: inline-block;
     padding: 4px 12px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     color: white;
     border-radius: 12px;
     font-size: 13px;

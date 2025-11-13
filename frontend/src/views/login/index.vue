@@ -162,7 +162,7 @@ export default {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #0f2027 0%, #203a43 50%, #2c5364 100%);
   z-index: 0;
 
   .bg-circles {
@@ -249,12 +249,12 @@ export default {
     width: 80px;
     height: 80px;
     margin: 0 auto 20px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     border-radius: 20px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    box-shadow: 0 10px 30px rgba(24, 144, 255, 0.4);
 
     i {
       font-size: 40px;
@@ -267,7 +267,7 @@ export default {
     font-weight: 700;
     color: #2c3e50;
     margin: 0 0 10px 0;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -295,8 +295,8 @@ export default {
       transition: all 0.3s;
 
       &:focus {
-        border-color: #667eea;
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        border-color: #1890ff;
+        box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.1);
       }
     }
 
@@ -313,7 +313,7 @@ export default {
       transition: color 0.3s;
 
       &:hover {
-        color: #667eea;
+        color: #1890ff;
       }
     }
   }
@@ -324,15 +324,15 @@ export default {
     border-radius: 12px;
     font-size: 16px;
     font-weight: 600;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     border: none;
-    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    box-shadow: 0 10px 30px rgba(24, 144, 255, 0.3);
     transition: opacity 0.3s;
     margin-top: 10px;
 
     &:hover,
     &:focus {
-      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
       opacity: 0.9;
     }
 

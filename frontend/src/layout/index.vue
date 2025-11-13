@@ -3,9 +3,9 @@
     <div class="sidebar-container">
       <el-menu
         :default-active="activeMenu"
-        :background-color="'#304156'"
+        :background-color="'#001529'"
         :text-color="'#bfcbd9'"
-        :active-text-color="'#667eea'"
+        :active-text-color="'#1890ff'"
         mode="vertical"
         router
         class="sidebar-menu"
@@ -157,7 +157,7 @@ export default {
   .logo-container {
     width: 100%;
     height: 70px;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -217,7 +217,7 @@ export default {
     }
 
     &.is-active {
-      background: linear-gradient(90deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.1) 100%) !important;
+      background: linear-gradient(90deg, rgba(24, 144, 255, 0.15) 0%, rgba(9, 109, 217, 0.05) 100%) !important;
       position: relative;
 
       &::before {
@@ -227,17 +227,17 @@ export default {
         top: 0;
         bottom: 0;
         width: 3px;
-        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        background: linear-gradient(180deg, #1890ff 0%, #096dd9 100%);
       }
 
       .menu-item-content {
         .menu-icon {
-          color: #667eea;
+          color: #1890ff;
           transform: scale(1.1);
         }
 
         .menu-text {
-          color: #667eea;
+          color: #1890ff;
           font-weight: 600;
         }
       }
@@ -316,7 +316,7 @@ export default {
       &:hover {
         .avatar-wrapper {
           .user-avatar {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, #1890ff 0%, #096dd9 100%);
           }
         }
       }
@@ -330,7 +330,7 @@ export default {
           width: 36px;
           height: 36px;
           border-radius: 50%;
-          background: linear-gradient(135deg, #a8b5ff 0%, #b89fd9 100%);
+          background: linear-gradient(135deg, #40a9ff 0%, #1890ff 100%);
           display: flex;
           align-items: center;
           justify-content: center;
