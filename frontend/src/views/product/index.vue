@@ -3,7 +3,7 @@
     <div class="filter-container">
       <el-input
         v-model="listQuery.keyword"
-        placeholder="搜索货品名称/首字母/编号"
+        placeholder="搜索产品名称/首字母/编号"
         style="width: 300px;"
         class="filter-item"
         @keyup.enter.native="handleFilter"
@@ -37,7 +37,7 @@
         icon="el-icon-plus"
         @click="handleCreate"
       >
-        新增货品
+        新增产品
       </el-button>
     </div>
 
@@ -50,7 +50,7 @@
       style="width: 100%;"
     >
       <el-table-column label="ID" prop="id" align="center" width="80" />
-      <el-table-column label="货品名称" min-width="150px">
+      <el-table-column label="产品名称" min-width="150px">
         <template slot-scope="{row}">
           <span>{{ row.name }}</span>
         </template>
@@ -60,7 +60,7 @@
           <span>{{ row.pinyin }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="货品编号" width="120px">
+      <el-table-column label="产品编号" width="120px">
         <template slot-scope="{row}">
           <span>{{ row.code }}</span>
         </template>
@@ -118,7 +118,7 @@
         label-position="left"
         label-width="120px"
       >
-        <el-form-item label="货品分类" prop="categoryId">
+        <el-form-item label="产品分类" prop="categoryId">
           <el-select v-model="temp.categoryId" placeholder="请选择分类" style="width: 100%" @change="handleCategoryChange">
             <el-option
               v-for="item in categoryOptions"
@@ -128,11 +128,11 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="货品名称" prop="name">
-          <el-input v-model="temp.name" placeholder="请输入货品名称" />
+        <el-form-item label="产品名称" prop="name">
+          <el-input v-model="temp.name" placeholder="请输入产品名称" />
         </el-form-item>
-        <el-form-item label="货品编号" prop="code">
-          <el-input v-model="temp.code" placeholder="请输入货品编号" />
+        <el-form-item label="产品编号" prop="code">
+          <el-input v-model="temp.code" placeholder="请输入产品编号" />
         </el-form-item>
         <el-form-item label="单位" prop="unitId">
           <el-select v-model="temp.unitId" placeholder="请选择单位" style="width: 100%">
@@ -295,11 +295,11 @@ export default {
       dialogFormVisible: false,
       dialogStatus: '',
       textMap: {
-        update: '编辑货品',
-        create: '新增货品'
+        update: '编辑产品',
+        create: '新增产品'
       },
       rules: {
-        name: [{ required: true, message: '货品名称必填', trigger: 'blur' }],
+        name: [{ required: true, message: '产品名称必填', trigger: 'blur' }],
         categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
         unitId: [{ required: true, message: '请选择单位', trigger: 'change' }]
       }
@@ -414,7 +414,7 @@ export default {
       this.temp = Object.assign({}, row)
       this.dialogStatus = 'update'
 
-      // 加载货品详情（包含自定义属性值）
+      // 加载产品详情（包含自定义属性值）
       try {
         const response = await getProductDetail({ id: row.id })
         this.temp = Object.assign({}, response)
@@ -433,7 +433,7 @@ export default {
           }
         }
       } catch (error) {
-        console.error('加载货品详情失败:', error)
+        console.error('加载产品详情失败:', error)
       }
 
       this.dialogFormVisible = true
@@ -469,7 +469,7 @@ export default {
       })
     },
     handleDelete(row) {
-      this.$confirm('确定要删除该货品吗？', '提示', {
+      this.$confirm('确定要删除该产品吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'

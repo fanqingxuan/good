@@ -29,7 +29,7 @@
       />
       <el-input
         v-model="listQuery.keyword"
-        placeholder="货品关键字"
+        placeholder="产品关键字"
         style="width: 150px;"
         class="filter-item"
       />
@@ -163,17 +163,17 @@
           <el-input v-model="temp.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </el-form-item>
         <el-form-item label="订单明细">
-          <el-button type="primary" size="small" icon="el-icon-plus" @click="handleAddItem">添加货品</el-button>
+          <el-button type="primary" size="small" icon="el-icon-plus" @click="handleAddItem">添加产品</el-button>
           <div style="max-height: 400px; overflow-y: auto; margin-top: 10px;">
             <el-table :data="temp.items" border style="width: 100%;">
-              <el-table-column label="货品名称" width="200">
+              <el-table-column label="产品名称" width="200">
                 <template slot-scope="{row, $index}">
                   <el-select
                     v-model="row.productId"
                     filterable
                     remote
                     reserve-keyword
-                    placeholder="请输入货品名称搜索"
+                    placeholder="请输入产品名称搜索"
                     :remote-method="remoteSearchProduct"
                     :loading="productSearchLoading"
                     @change="handleProductChange($index)"
@@ -187,7 +187,7 @@
                   </el-select>
                 </template>
               </el-table-column>
-              <el-table-column label="货品编号" width="120">
+              <el-table-column label="产品编号" width="120">
                 <template slot-scope="{row}">
                   {{ row.productCode }}
                 </template>
@@ -253,12 +253,12 @@
 
         <h4 style="margin-top: 20px;">订单明细</h4>
         <el-table :data="orderDetail.items" border style="width: 100%; margin-top: 10px">
-          <el-table-column prop="productName" label="货品名称" width="150">
+          <el-table-column prop="productName" label="产品名称" width="150">
             <template slot-scope="{row}">
               <span class="link-type" @click="handleProductDetail(row.productId)">{{ row.productName }}</span>
             </template>
           </el-table-column>
-          <el-table-column prop="productCode" label="货品编号" width="120" />
+          <el-table-column prop="productCode" label="产品编号" width="120" />
           <el-table-column prop="categoryName" label="分类" width="100" />
           <el-table-column prop="spec" label="规格" width="100" />
           <el-table-column prop="quantity" label="数量" width="80" />
@@ -272,12 +272,12 @@
       </div>
     </el-dialog>
 
-    <!-- 货品详情对话框 -->
-    <el-dialog title="货品详情" :visible.sync="productDetailDialogVisible" width="700px">
+    <!-- 产品详情对话框 -->
+    <el-dialog title="产品详情" :visible.sync="productDetailDialogVisible" width="700px">
       <div v-if="productDetail">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="货品名称">{{ productDetail.name }}</el-descriptions-item>
-          <el-descriptions-item label="货品编号">{{ productDetail.code }}</el-descriptions-item>
+          <el-descriptions-item label="产品名称">{{ productDetail.name }}</el-descriptions-item>
+          <el-descriptions-item label="产品编号">{{ productDetail.code }}</el-descriptions-item>
           <el-descriptions-item label="首字母">{{ productDetail.pinyin }}</el-descriptions-item>
           <el-descriptions-item label="分类">{{ productDetail.categoryName }}</el-descriptions-item>
           <el-descriptions-item label="单位">{{ productDetail.unitName }}</el-descriptions-item>
@@ -498,18 +498,18 @@ export default {
       this.calculateWorkHours()
     },
     validateOrderItems() {
-      // 检查是否有空货品
+      // 检查是否有空产品
       const emptyItems = this.temp.items.filter(item => !item.productId || !item.productName)
       if (emptyItems.length > 0) {
-        this.$message.error('请选择所有货品，不能有空的货品行')
+        this.$message.error('请选择所有产品，不能有空的产品行')
         return false
       }
 
-      // 检查货品ID是否重复
+      // 检查产品ID是否重复
       const productIds = this.temp.items.map(item => item.productId)
       const uniqueIds = new Set(productIds)
       if (productIds.length !== uniqueIds.size) {
-        this.$message.error('订单明细中存在重复的货品，请检查')
+        this.$message.error('订单明细中存在重复的产品，请检查')
         return false
       }
 
@@ -519,7 +519,7 @@ export default {
       this.$refs['dataForm'].validate((valid) => {
         if (valid) {
           if (this.temp.items.length === 0) {
-            this.$message.error('请至少添加一个货品')
+            this.$message.error('请至少添加一个产品')
             return
           }
 
@@ -543,7 +543,7 @@ export default {
       this.$refs['dataForm'].validate((valid) => {
         if (valid) {
           if (this.temp.items.length === 0) {
-            this.$message.error('请至少添加一个货品')
+            this.$message.error('请至少添加一个产品')
             return
           }
 
@@ -574,7 +574,7 @@ export default {
         this.productDetail = response
         this.productDetailDialogVisible = true
       }).catch(error => {
-        this.$message.error('获取货品详情失败')
+        this.$message.error('获取产品详情失败')
         console.error(error)
       })
     },

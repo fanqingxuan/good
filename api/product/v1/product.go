@@ -4,9 +4,9 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 )
 
-// 货品列表请求
+// 产品列表请求
 type ProductListReq struct {
-	g.Meta   `path:"/product/list" tags:"Product" method:"get" summary:"货品列表"`
+	g.Meta   `path:"/product/list" tags:"Product" method:"get" summary:"产品列表"`
 	Page     int    `json:"page" v:"required|min:1" dc:"页码"`
 	Size     int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
 	Keyword  string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
@@ -38,10 +38,10 @@ type ProductItem struct {
 	UpdatedAt    string  `json:"updatedAt"`
 }
 
-// 货品详情请求
+// 产品详情请求
 type ProductDetailReq struct {
-	g.Meta `path:"/product/detail" tags:"Product" method:"get" summary:"货品详情"`
-	Id     uint `json:"id" v:"required" dc:"货品ID"`
+	g.Meta `path:"/product/detail" tags:"Product" method:"get" summary:"产品详情"`
+	Id     uint `json:"id" v:"required" dc:"产品ID"`
 }
 
 type ProductDetailRes struct {
@@ -56,11 +56,11 @@ type ProductCustomAttr struct {
 	AttrValue string `json:"attrValue"`
 }
 
-// 创建货品请求
+// 创建产品请求
 type ProductCreateReq struct {
-	g.Meta      `path:"/product/create" tags:"Product" method:"post" summary:"创建货品"`
-	Name        string                       `json:"name" v:"required|length:1,200" dc:"货品名称"`
-	Code        string                       `json:"code" dc:"货品编号"`
+	g.Meta      `path:"/product/create" tags:"Product" method:"post" summary:"创建产品"`
+	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
+	Code        string                       `json:"code" dc:"产品编号"`
 	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
 	UnitId      uint                         `json:"unitId" dc:"单位ID"`
 	Spec        string                       `json:"spec" dc:"规格"`
@@ -80,12 +80,12 @@ type ProductCreateRes struct {
 	Id uint `json:"id"`
 }
 
-// 更新货品请求
+// 更新产品请求
 type ProductUpdateReq struct {
-	g.Meta      `path:"/product/update" tags:"Product" method:"post" summary:"更新货品"`
-	Id          uint                         `json:"id" v:"required" dc:"货品ID"`
-	Name        string                       `json:"name" v:"required|length:1,200" dc:"货品名称"`
-	Code        string                       `json:"code" dc:"货品编号"`
+	g.Meta      `path:"/product/update" tags:"Product" method:"post" summary:"更新产品"`
+	Id          uint                         `json:"id" v:"required" dc:"产品ID"`
+	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
+	Code        string                       `json:"code" dc:"产品编号"`
 	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
 	UnitId      uint                         `json:"unitId" dc:"单位ID"`
 	Spec        string                       `json:"spec" dc:"规格"`
@@ -99,10 +99,10 @@ type ProductUpdateReq struct {
 type ProductUpdateRes struct {
 }
 
-// 删除货品请求
+// 删除产品请求
 type ProductDeleteReq struct {
-	g.Meta `path:"/product/delete" tags:"Product" method:"post" summary:"删除货品"`
-	Id     uint `json:"id" v:"required" dc:"货品ID"`
+	g.Meta `path:"/product/delete" tags:"Product" method:"post" summary:"删除产品"`
+	Id     uint `json:"id" v:"required" dc:"产品ID"`
 }
 
 type ProductDeleteRes struct {

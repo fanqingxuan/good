@@ -44,7 +44,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Product',
         component: () => import('@/views/product/index'),
-        meta: { title: '货品管理', icon: 'el-icon-goods' }
+        meta: { title: '产品管理', icon: 'el-icon-goods' }
       }
     ]
   },

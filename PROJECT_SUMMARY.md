@@ -11,15 +11,15 @@
 - [x] 分类详情
 - [x] 新增分类
 - [x] 修改分类
-- [x] 删除分类（带货品使用验证）
+- [x] 删除分类（带产品使用验证）
 
-#### ✅ 货品管理
-- [x] 货品列表（分页）
+#### ✅ 产品管理
+- [x] 产品列表（分页）
 - [x] 模糊搜索（名称/首字母/编号）
-- [x] 货品详情（含自定义属性）
-- [x] 新增货品（自动生成拼音首字母）
-- [x] 修改货品
-- [x] 软删除货品
+- [x] 产品详情（含自定义属性）
+- [x] 新增产品（自动生成拼音首字母）
+- [x] 修改产品
+- [x] 软删除产品
 - [x] 自定义属性支持
 
 #### ✅ 单位管理
@@ -39,7 +39,7 @@
 
 #### ✅ 订单管理
 - [x] 订单列表（分页）
-- [x] 多条件搜索（单号/货品/时间范围）
+- [x] 多条件搜索（单号/产品/时间范围）
 - [x] 订单详情（含订单项）
 - [x] 新增订单（自动生成单号 CK+时间戳+序号）
 - [x] 修改订单
@@ -62,7 +62,7 @@
 - 实现了中文名称自动转拼音首字母
 - 位置: `internal/util/pinyin/pinyin.go`
 - 支持中英文混合、数字
-- 货品创建/更新时自动生成
+- 产品创建/更新时自动生成
 
 ### 2. 订单号生成算法
 - 格式: `CK20250103120543001`
@@ -76,14 +76,14 @@
 - 保留历史数据，支持恢复
 
 ### 4. 分类删除验证
-- 删除前检查是否有货品使用该分类
+- 删除前检查是否有产品使用该分类
 - 如有使用则拒绝删除并返回使用数量
 - 位置: `internal/controller/category/category_v1.go:Delete()`
 
 ### 5. 自定义属性系统
 - 支持为每个分类定义不同的属性
 - 8种属性类型满足不同需求
-- 货品保存时同时保存属性值
+- 产品保存时同时保存属性值
 - 使用事务保证数据一致性
 
 ## 项目文件结构
@@ -94,7 +94,7 @@ good/
 │   ├── category/                # 分类 API
 │   ├── customattr/              # 自定义属性 API
 │   ├── order/                   # 订单 API
-│   ├── product/                 # 货品 API
+│   ├── product/                 # 产品 API
 │   ├── unit/                    # 单位 API
 │   └── user/                    # 用户 API
 ├── internal/
@@ -132,7 +132,7 @@ good/
    - 主键: id
    - 字段: name, status, created_at, updated_at
 
-2. **product** - 货品表
+2. **product** - 产品表
    - 主键: id
    - 关联: category_id (分类), unit_id (单位)
    - 字段: name, pinyin, code, spec, tax_price, tax_rate, work_hours, is_system, status
@@ -146,7 +146,7 @@ good/
    - 关联: category_id
    - 字段: attr_name, attr_type, is_required, default_value, options, sort_order
 
-5. **product_custom_attr_value** - 货品自定义属性值表
+5. **product_custom_attr_value** - 产品自定义属性值表
    - 主键: id
    - 关联: product_id, attr_id
    - 字段: attr_value
@@ -185,7 +185,7 @@ good/
 - POST `/category/update` - 更新
 - POST `/category/delete` - 删除
 
-### 货品接口 (5个)
+### 产品接口 (5个)
 - GET `/product/list` - 列表（含搜索）
 - GET `/product/detail` - 详情
 - POST `/product/create` - 创建
@@ -252,13 +252,13 @@ curl -X POST http://localhost:8000/api/v1/user/login \
 - 创建单位
 - 为分类添加自定义属性（可选）
 
-3. **创建货品**
-- 填写货品信息
+3. **创建产品**
+- 填写产品信息
 - 系统自动生成拼音首字母
 - 填写自定义属性值（如果分类有自定义属性）
 
 4. **创建订单**
-- 选择货品和数量
+- 选择产品和数量
 - 系统自动生成订单号
 - 自动计算工时合计
 

@@ -1,4 +1,4 @@
--- 货品管理系统数据库表结构
+-- 产品管理系统数据库表结构
 
 -- 分类表
 CREATE TABLE IF NOT EXISTS `category` (
@@ -21,13 +21,13 @@ CREATE TABLE IF NOT EXISTS `unit` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='单位表';
 
--- 货品表
+-- 产品表
 CREATE TABLE IF NOT EXISTS `product` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '货品ID',
-  `name` varchar(200) NOT NULL COMMENT '货品名称',
-  `pinyin` varchar(200) NOT NULL COMMENT '货品首字母',
-  `code` varchar(100) DEFAULT NULL COMMENT '货品编号',
-  `category_id` bigint unsigned NOT NULL COMMENT '货品分类ID',
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '产品ID',
+  `name` varchar(200) NOT NULL COMMENT '产品名称',
+  `pinyin` varchar(200) NOT NULL COMMENT '产品首字母',
+  `code` varchar(100) DEFAULT NULL COMMENT '产品编号',
+  `category_id` bigint unsigned NOT NULL COMMENT '产品分类ID',
   `unit_id` bigint unsigned DEFAULT NULL COMMENT '单位ID',
   `spec` varchar(200) DEFAULT NULL COMMENT '规格',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已删除，1有效',
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS `product` (
   KEY `idx_unit_id` (`unit_id`),
   KEY `idx_status` (`status`),
   KEY `idx_search` (`name`, `pinyin`, `code`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='货品表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='产品表';
 
 -- 分类自定义属性表
 CREATE TABLE IF NOT EXISTS `category_custom_attr` (
@@ -61,10 +61,10 @@ CREATE TABLE IF NOT EXISTS `category_custom_attr` (
   KEY `idx_category_id` (`category_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类自定义属性表';
 
--- 货品自定义属性值表
+-- 产品自定义属性值表
 CREATE TABLE IF NOT EXISTS `product_custom_attr_value` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT 'ID',
-  `product_id` bigint unsigned NOT NULL COMMENT '货品ID',
+  `product_id` bigint unsigned NOT NULL COMMENT '产品ID',
   `attr_id` bigint unsigned NOT NULL COMMENT '属性ID',
   `attr_value` text COMMENT '属性值',
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS `product_custom_attr_value` (
   PRIMARY KEY (`id`),
   KEY `idx_product_id` (`product_id`),
   KEY `idx_attr_id` (`attr_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='货品自定义属性值表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='产品自定义属性值表';
 
 -- 订单表
 CREATE TABLE IF NOT EXISTS `order` (
@@ -95,11 +95,11 @@ CREATE TABLE IF NOT EXISTS `order` (
 CREATE TABLE IF NOT EXISTS `order_item` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '订单项ID',
   `order_id` bigint unsigned NOT NULL COMMENT '订单ID',
-  `product_id` bigint unsigned NOT NULL COMMENT '货品ID',
-  `product_name` varchar(200) NOT NULL COMMENT '货品名称',
-  `product_code` varchar(100) DEFAULT NULL COMMENT '货品编码',
+  `product_id` bigint unsigned NOT NULL COMMENT '产品ID',
+  `product_name` varchar(200) NOT NULL COMMENT '产品名称',
+  `product_code` varchar(100) DEFAULT NULL COMMENT '产品编码',
   `pinyin` varchar(200) DEFAULT NULL COMMENT '首字母',
-  `category_name` varchar(100) DEFAULT NULL COMMENT '货品分类',
+  `category_name` varchar(100) DEFAULT NULL COMMENT '产品分类',
   `spec` varchar(200) DEFAULT NULL COMMENT '规格',
   `unit_price` decimal(10,2) DEFAULT NULL COMMENT '单价',
   `tax_rate` decimal(5,2) DEFAULT NULL COMMENT '税点',

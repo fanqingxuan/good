@@ -2,7 +2,7 @@
   <div class="dashboard-container">
     <div class="welcome-section">
       <div class="welcome-content">
-        <h1 class="welcome-title">欢迎使用货品管理系统</h1>
+        <h1 class="welcome-title">欢迎使用产品管理系统</h1>
         <p class="welcome-subtitle">全面管理您的产品、订单和业务数据</p>
       </div>
       <div class="welcome-decoration">
@@ -30,7 +30,7 @@
           </div>
           <div class="stat-content">
             <div class="stat-value">{{ stats.productCount }}</div>
-            <div class="stat-label">货品总数</div>
+            <div class="stat-label">产品总数</div>
           </div>
         </div>
       </el-col>
@@ -101,7 +101,7 @@ export default {
       modules: [
         {
           title: '分类管理',
-          description: '管理货品分类',
+          description: '管理产品分类',
           icon: 'el-icon-folder',
           color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           path: '/category/index'
@@ -114,8 +114,8 @@ export default {
           path: '/custom-attr/index'
         },
         {
-          title: '货品管理',
-          description: '管理货品信息',
+          title: '产品管理',
+          description: '管理产品信息',
           icon: 'el-icon-goods',
           color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
           path: '/product/index'

@@ -14,7 +14,7 @@
           <div class="brand-logo">
             <i class="el-icon-s-goods"></i>
           </div>
-          <h2 class="brand-title">货品管理系统</h2>
+          <h2 class="brand-title">产品管理系统</h2>
           <p class="brand-subtitle">Product Management System</p>
         </div>
 
@@ -75,7 +75,7 @@
         </el-form>
 
         <div class="login-footer">
-          <p>© 2025 货品管理系统 All Rights Reserved</p>
+          <p>© 2025 产品管理系统 All Rights Reserved</p>
         </div>
       </div>
     </div>

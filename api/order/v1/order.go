@@ -10,7 +10,7 @@ type OrderListReq struct {
 	Page        int    `json:"page" v:"required|min:1" dc:"页码"`
 	Size        int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
 	OrderNo     string `json:"orderNo" dc:"单号"`
-	Keyword     string `json:"keyword" dc:"货品搜索关键字"`
+	Keyword     string `json:"keyword" dc:"产品搜索关键字"`
 	StartTime   string `json:"startTime" dc:"开始时间"`
 	EndTime     string `json:"endTime" dc:"结束时间"`
 	Status      int    `json:"status" dc:"状态"`
@@ -71,7 +71,7 @@ type OrderCreateReq struct {
 }
 
 type OrderItemCreateReq struct {
-	ProductId uint    `json:"productId" v:"required" dc:"货品ID"`
+	ProductId uint    `json:"productId" v:"required" dc:"产品ID"`
 	Quantity  float64 `json:"quantity" v:"required|min:0.01" dc:"数量"`
 }
 

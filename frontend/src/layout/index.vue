@@ -14,7 +14,7 @@
           <div class="logo-icon">
             <i class="el-icon-s-goods"></i>
           </div>
-          <h1 class="sidebar-title">货品管理系统</h1>
+          <h1 class="sidebar-title">产品管理系统</h1>
         </div>
 
         <el-menu-item index="/dashboard" class="menu-item-custom">
@@ -41,7 +41,7 @@
         <el-menu-item index="/product/index" class="menu-item-custom">
           <div class="menu-item-content">
             <i class="el-icon-goods menu-icon"></i>
-            <span slot="title" class="menu-text">货品管理</span>
+            <span slot="title" class="menu-text">产品管理</span>
           </div>
         </el-menu-item>
 
@@ -100,7 +100,7 @@ const routeNameMap = {
   '/dashboard': '首页',
   '/category/index': '分类管理',
   '/custom-attr/index': '自定义属性',
-  '/product/index': '货品管理',
+  '/product/index': '产品管理',
   '/order/index': '订单管理',
   '/user/index': '用户管理'
 }

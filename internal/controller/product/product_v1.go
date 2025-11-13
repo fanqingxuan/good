@@ -11,7 +11,7 @@ import (
 	"demo/internal/util/pinyin"
 )
 
-// List 获取货品列表
+// List 获取产品列表
 func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v1.ProductListRes, err error) {
 	res = &v1.ProductListRes{}
 
@@ -112,7 +112,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 	return res, nil
 }
 
-// Detail 获取货品详情
+// Detail 获取产品详情
 func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (res *v1.ProductDetailRes, err error) {
 	res = &v1.ProductDetailRes{}
 
@@ -147,7 +147,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 	}
 
 	if product.Id == 0 {
-		return nil, gerror.New("货品不存在")
+		return nil, gerror.New("产品不存在")
 	}
 
 	res.ProductItem = v1.ProductItem{
@@ -199,11 +199,11 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 	return res, nil
 }
 
-// Create 创建货品
+// Create 创建产品
 func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (res *v1.ProductCreateRes, err error) {
 	res = &v1.ProductCreateRes{}
 
-	// 检查货品名称是否已存在
+	// 检查产品名称是否已存在
 	count, err := g.DB().Model("product").
 		Where("name", req.Name).
 		Where("status", 1).
@@ -212,7 +212,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 		return nil, err
 	}
 	if count > 0 {
-		return nil, gerror.New("货品名称已存在")
+		return nil, gerror.New("产品名称已存在")
 	}
 
 	// 生成拼音首字母
@@ -220,7 +220,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		// 插入货品
+		// 插入产品
 		result, err := tx.Model("product").Data(g.Map{
 			"name":        req.Name,
 			"pinyin":      pinyinStr,
@@ -268,11 +268,11 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 	return res, nil
 }
 
-// Update 更新货品
+// Update 更新产品
 func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (res *v1.ProductUpdateRes, err error) {
 	res = &v1.ProductUpdateRes{}
 
-	// 检查货品名称是否已被其他货品使用
+	// 检查产品名称是否已被其他产品使用
 	count, err := g.DB().Model("product").
 		Where("name", req.Name).
 		Where("id != ?", req.Id).
@@ -282,7 +282,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 		return nil, err
 	}
 	if count > 0 {
-		return nil, gerror.New("货品名称已存在")
+		return nil, gerror.New("产品名称已存在")
 	}
 
 	// 生成拼音首字母
@@ -290,7 +290,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		// 更新货品
+		// 更新产品
 		_, err := tx.Model("product").
 			Where("id", req.Id).
 			Data(g.Map{
@@ -341,7 +341,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 	return res, nil
 }
 
-// Delete 删除货品（软删除）
+// Delete 删除产品（软删除）
 func (c *ControllerV1) Delete(ctx context.Context, req *v1.ProductDeleteReq) (res *v1.ProductDeleteRes, err error) {
 	res = &v1.ProductDeleteRes{}
 

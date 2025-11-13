@@ -6,7 +6,7 @@
           <i class="el-icon-folder"></i>
           分类管理
         </h2>
-        <p class="page-description">管理和维护货品分类信息</p>
+        <p class="page-description">管理和维护产品分类信息</p>
       </div>
       <el-button
         type="primary"

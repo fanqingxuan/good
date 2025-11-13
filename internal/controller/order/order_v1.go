@@ -74,7 +74,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		model = model.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
 	}
 	if req.Keyword != "" {
-		// 通过订单项关联货品搜索
+		// 通过订单项关联产品搜索
 		keyword := "%" + req.Keyword + "%"
 		model = model.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
 	}
@@ -341,7 +341,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 
 		// 插入订单项
 		for _, item := range req.Items {
-			// 查询货品信息
+			// 查询产品信息
 			var product struct {
 				Id           uint    `json:"id"`
 				Name         string  `json:"name"`
@@ -366,7 +366,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 			}
 
 			if product.Id == 0 {
-				return gerror.New(fmt.Sprintf("货品ID %d 不存在", item.ProductId))
+				return gerror.New(fmt.Sprintf("产品ID %d 不存在", item.ProductId))
 			}
 
 			// 计算工时合计
@@ -451,7 +451,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 
 		// 插入新订单项
 		for _, item := range req.Items {
-			// 查询货品信息
+			// 查询产品信息
 			var product struct {
 				Id           uint    `json:"id"`
 				Name         string  `json:"name"`
@@ -476,7 +476,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 			}
 
 			if product.Id == 0 {
-				return gerror.New(fmt.Sprintf("货品ID %d 不存在", item.ProductId))
+				return gerror.New(fmt.Sprintf("产品ID %d 不存在", item.ProductId))
 			}
 
 			// 计算工时合计
@@ -674,7 +674,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	f.MergeCell(sheetName, "B3", "I3")
 
 	// 写入表头（第5行）
-	headers := []string{"货品名称", "货品编号", "分类", "规格", "单价", "税率(%)", "数量", "工时(h)", "金额"}
+	headers := []string{"产品名称", "产品编号", "分类", "规格", "单价", "税率(%)", "数量", "工时(h)", "金额"}
 	for i, header := range headers {
 		cell, _ := excelize.CoordinatesToCellName(i+1, 5)
 		f.SetCellValue(sheetName, cell, header)

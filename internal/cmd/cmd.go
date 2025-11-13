@@ -44,7 +44,7 @@ var (
 						category.NewV1(),
 					)
 
-					// 货品管理
+					// 产品管理
 					group.Bind(
 						product.NewV1(),
 					)

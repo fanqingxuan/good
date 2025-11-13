@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a **货品管理系统** (Product Management System) built with GoFrame backend and Vue Element Admin frontend. The system manages products, categories, orders, and users with complete CRUD operations.
+This is a **产品管理系统** (Product Management System) built with GoFrame backend and Vue Element Admin frontend. The system manages products, categories, orders, and users with complete CRUD operations.
 
 **Module name**: `good` (defined in go.mod, but code references show `demo` - there's a mismatch)
 **Go version**: 1.23.0
@@ -15,7 +15,7 @@ This is a **货品管理系统** (Product Management System) built with GoFrame 
 
 1. **基础档案 (Master Data)**
    - Category Management (分类管理): CRUD with usage validation
-   - Product Management (货品管理): CRUD with pinyin search, custom attributes
+   - Product Management (产品管理): CRUD with pinyin search, custom attributes
    - Unit Management (单位管理): Simple unit dictionary
    - Custom Attributes (自定义属性): Dynamic fields per category
 
