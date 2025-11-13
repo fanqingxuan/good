@@ -660,8 +660,8 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	exportTime := time.Now().Format("2006-01-02 15:04:05")
 	titleText := fmt.Sprintf("订单号：%s    导出时间：%s", order.OrderNo, exportTime)
 	f.SetCellValue(sheetName, "A1", titleText)
-	f.MergeCell(sheetName, "A1", "I1")
-	f.SetCellStyle(sheetName, "A1", "I1", headerStyle)
+	f.MergeCell(sheetName, "A1", "K1")
+	f.SetCellStyle(sheetName, "A1", "K1", headerStyle)
 	f.SetRowHeight(sheetName, 1, 25)
 
 	// 写入订单基本信息（第2-3行）
@@ -671,10 +671,10 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	f.SetCellValue(sheetName, "E2", order.CreatedAt)
 	f.SetCellValue(sheetName, "A3", "备注：")
 	f.SetCellValue(sheetName, "B3", order.Remark)
-	f.MergeCell(sheetName, "B3", "I3")
+	f.MergeCell(sheetName, "B3", "K3")
 
 	// 写入表头（第5行）
-	headers := []string{"产品名称", "产品编号", "分类", "规格", "单价", "税率(%)", "数量", "工时(h)", "金额"}
+	headers := []string{"产品名称", "产品编号", "分类", "规格", "未税单价", "未税金额", "含税单价", "税率(%)", "数量", "工时(h)", "含税金额"}
 	for i, header := range headers {
 		cell, _ := excelize.CoordinatesToCellName(i+1, 5)
 		f.SetCellValue(sheetName, cell, header)
@@ -683,25 +683,43 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 	// 写入数据（从第6行开始）
 	row := 6
-	var totalAmount float64
+	var totalAmount float64         // 含税总金额
+	var totalUntaxedAmount float64  // 未税总金额
 	var totalWorkHours float64
 	for _, item := range items {
+		// 含税金额
 		amount := item.UnitPrice * item.Quantity
 		totalAmount += amount
+
+		// 计算未税单价和未税金额
+		var untaxedUnitPrice float64
+		var untaxedAmount float64
+		if item.TaxRate > 0 {
+			// 未税单价 = 含税单价 / (1 + 税率)
+			untaxedUnitPrice = item.UnitPrice / (1 + item.TaxRate)
+			untaxedAmount = untaxedUnitPrice * item.Quantity
+		} else {
+			// 如果没有税率，未税价格等于含税价格
+			untaxedUnitPrice = item.UnitPrice
+			untaxedAmount = amount
+		}
+		totalUntaxedAmount += untaxedAmount
 		totalWorkHours += item.WorkHoursTotal
 
 		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), item.ProductName)
 		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), item.ProductCode)
 		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), item.CategoryName)
 		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), item.Spec)
-		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), item.UnitPrice)
-		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), item.TaxRate*100)
-		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.Quantity)
-		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.WorkHoursTotal)
-		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", amount))
+		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", untaxedUnitPrice)) // 未税单价
+		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), fmt.Sprintf("%.2f", untaxedAmount))    // 未税金额
+		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.UnitPrice)             // 含税单价
+		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.TaxRate*100)           // 税率(%)
+		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), item.Quantity)              // 数量
+		f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), item.WorkHoursTotal)        // 工时
+		f.SetCellValue(sheetName, fmt.Sprintf("K%d", row), fmt.Sprintf("%.2f", amount))// 含税金额
 
 		// 设置数据样式
-		for col := 1; col <= 9; col++ {
+		for col := 1; col <= 11; col++ {
 			cell, _ := excelize.CoordinatesToCellName(col, row)
 			f.SetCellStyle(sheetName, cell, cell, dataStyle)
 		}
@@ -710,20 +728,23 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 	// 写入合计行
 	f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), "合计")
-	f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), fmt.Sprintf("%.2f", totalWorkHours))
-	f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", totalAmount))
-	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("I%d", row), titleStyle)
+	f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), fmt.Sprintf("%.2f", totalUntaxedAmount)) // 未税总金额
+	f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", totalWorkHours))     // 总工时
+	f.SetCellValue(sheetName, fmt.Sprintf("K%d", row), fmt.Sprintf("%.2f", totalAmount))        // 含税总金额
+	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("K%d", row), titleStyle)
 
 	// 设置列宽
-	f.SetColWidth(sheetName, "A", "A", 20)
-	f.SetColWidth(sheetName, "B", "B", 15)
-	f.SetColWidth(sheetName, "C", "C", 15)
-	f.SetColWidth(sheetName, "D", "D", 20)
-	f.SetColWidth(sheetName, "E", "E", 12)
-	f.SetColWidth(sheetName, "F", "F", 12)
-	f.SetColWidth(sheetName, "G", "G", 10)
-	f.SetColWidth(sheetName, "H", "H", 12)
-	f.SetColWidth(sheetName, "I", "I", 12)
+	f.SetColWidth(sheetName, "A", "A", 20)  // 产品名称
+	f.SetColWidth(sheetName, "B", "B", 15)  // 产品编号
+	f.SetColWidth(sheetName, "C", "C", 15)  // 分类
+	f.SetColWidth(sheetName, "D", "D", 20)  // 规格
+	f.SetColWidth(sheetName, "E", "E", 12)  // 未税单价
+	f.SetColWidth(sheetName, "F", "F", 12)  // 未税金额
+	f.SetColWidth(sheetName, "G", "G", 12)  // 含税单价
+	f.SetColWidth(sheetName, "H", "H", 12)  // 税率(%)
+	f.SetColWidth(sheetName, "I", "I", 10)  // 数量
+	f.SetColWidth(sheetName, "J", "J", 12)  // 工时(h)
+	f.SetColWidth(sheetName, "K", "K", 12)  // 含税金额
 
 	// 获取HTTP请求对象
 	r := ghttp.RequestFromCtx(ctx)
