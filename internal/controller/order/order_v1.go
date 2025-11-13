@@ -8,7 +8,9 @@ import (
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gtime"
+	"github.com/xuri/excelize/v2"
 
 	"demo/api/order/v1"
 	"demo/internal/util/auth"
@@ -82,7 +84,10 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	if req.EndTime != "" {
 		model = model.Where("o.created_at <= ?", req.EndTime)
 	}
-	// Status 默认不过滤，显示所有订单
+	// 状态过滤：如果传了status参数，则按状态过滤；如果没传或传-1，则显示所有
+	if req.Status >= 0 {
+		model = model.Where("o.status = ?", req.Status)
+	}
 
 	// 查询列表
 	var orders []struct {
@@ -121,7 +126,10 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	if req.EndTime != "" {
 		countModel = countModel.Where("o.created_at <= ?", req.EndTime)
 	}
-	// Status 默认不过滤，显示所有订单
+	// 状态过滤：与上面保持一致
+	if req.Status >= 0 {
+		countModel = countModel.Where("o.status = ?", req.Status)
+	}
 
 	total, err := countModel.Count()
 	if err != nil {
@@ -139,13 +147,15 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		}
 
 		// 计算该订单的总金额（单价 × 数量，保留2位小数）
-		var totalAmount float64
+		var amountResult struct {
+			Total float64 `json:"total"`
+		}
 		err = g.DB().Model("order_item").
 			Where("order_id", ord.Id).
 			Fields("SUM(ROUND(unit_price * quantity, 2)) as total").
-			Scan(&totalAmount)
+			Scan(&amountResult)
 		if err != nil {
-			totalAmount = 0
+			amountResult.Total = 0
 		}
 
 		res.List[i] = v1.OrderItem{
@@ -161,7 +171,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 			AbandonedByName: ord.AbandonedByName,
 			AbandonedAt:     ord.AbandonedAt,
 			TotalWorkHours:  totalWorkHours,
-			TotalAmount:     totalAmount,
+			TotalAmount:     amountResult.Total,
 		}
 	}
 	res.Total = total
@@ -211,13 +221,15 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 	}
 
 	// 计算总金额（保留2位小数）
-	var totalAmount float64
+	var amountResult struct {
+		Total float64 `json:"total"`
+	}
 	err = g.DB().Model("order_item").
 		Where("order_id", req.Id).
 		Fields("SUM(ROUND(unit_price * quantity, 2)) as total").
-		Scan(&totalAmount)
+		Scan(&amountResult)
 	if err != nil {
-		totalAmount = 0
+		amountResult.Total = 0
 	}
 
 	res.OrderItem = v1.OrderItem{
@@ -233,7 +245,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		AbandonedByName: order.AbandonedByName,
 		AbandonedAt:     order.AbandonedAt,
 		TotalWorkHours:  totalWorkHours,
-		TotalAmount:     totalAmount,
+		TotalAmount:     amountResult.Total,
 	}
 
 	// 查询订单项
@@ -533,6 +545,205 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 	if err != nil {
 		return nil, err
 	}
+
+	return res, nil
+}
+
+// Export 导出订单明细
+func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res *v1.OrderExportRes, err error) {
+	res = &v1.OrderExportRes{}
+
+	// 查询订单主信息
+	var order struct {
+		Id            uint   `json:"id"`
+		OrderNo       string `json:"order_no"`
+		Status        int    `json:"status"`
+		Remark        string `json:"remark"`
+		CreatedByName string `json:"created_by_name"`
+		CreatedAt     string `json:"created_at"`
+	}
+
+	err = g.DB().Model("order o").
+		LeftJoin("user u", "o.created_by = u.id").
+		Fields("o.id, o.order_no, o.status, o.remark, o.created_at, u.real_name as created_by_name").
+		Where("o.id", req.Id).
+		Scan(&order)
+	if err != nil {
+		return nil, err
+	}
+
+	if order.Id == 0 {
+		return nil, gerror.New("订单不存在")
+	}
+
+	// 查询订单项
+	var items []struct {
+		ProductName    string  `json:"product_name"`
+		ProductCode    string  `json:"product_code"`
+		CategoryName   string  `json:"category_name"`
+		Spec           string  `json:"spec"`
+		UnitPrice      float64 `json:"unit_price"`
+		TaxRate        float64 `json:"tax_rate"`
+		Quantity       float64 `json:"quantity"`
+		WorkHoursTotal float64 `json:"work_hours_total"`
+	}
+
+	err = g.DB().Model("order_item").
+		Where("order_id", req.Id).
+		Scan(&items)
+	if err != nil {
+		return nil, err
+	}
+
+	// 创建Excel文件
+	f := excelize.NewFile()
+	defer func() {
+		if err := f.Close(); err != nil {
+			g.Log().Error(ctx, err)
+		}
+	}()
+
+	sheetName := "订单明细"
+	index, err := f.NewSheet(sheetName)
+	if err != nil {
+		return nil, err
+	}
+	f.SetActiveSheet(index)
+	f.DeleteSheet("Sheet1")
+
+	// 设置标题样式
+	titleStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Bold: true,
+			Size: 12,
+		},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+		Fill: excelize.Fill{
+			Type:    "pattern",
+			Color:   []string{"#E0E0E0"},
+			Pattern: 1,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 设置标题行样式（加大字体）
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Bold: true,
+			Size: 14,
+		},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 设置数据样式
+	dataStyle, err := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{
+			Vertical: "center",
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 写入标题行（第一行合并居中）
+	exportTime := time.Now().Format("2006-01-02 15:04:05")
+	titleText := fmt.Sprintf("订单号：%s    导出时间：%s", order.OrderNo, exportTime)
+	f.SetCellValue(sheetName, "A1", titleText)
+	f.MergeCell(sheetName, "A1", "I1")
+	f.SetCellStyle(sheetName, "A1", "I1", headerStyle)
+	f.SetRowHeight(sheetName, 1, 25)
+
+	// 写入订单基本信息（第2-3行）
+	f.SetCellValue(sheetName, "A2", "创建人：")
+	f.SetCellValue(sheetName, "B2", order.CreatedByName)
+	f.SetCellValue(sheetName, "D2", "创建时间：")
+	f.SetCellValue(sheetName, "E2", order.CreatedAt)
+	f.SetCellValue(sheetName, "A3", "备注：")
+	f.SetCellValue(sheetName, "B3", order.Remark)
+	f.MergeCell(sheetName, "B3", "I3")
+
+	// 写入表头（第5行）
+	headers := []string{"货品名称", "货品编号", "分类", "规格", "单价", "税率(%)", "数量", "工时(h)", "金额"}
+	for i, header := range headers {
+		cell, _ := excelize.CoordinatesToCellName(i+1, 5)
+		f.SetCellValue(sheetName, cell, header)
+		f.SetCellStyle(sheetName, cell, cell, titleStyle)
+	}
+
+	// 写入数据（从第6行开始）
+	row := 6
+	var totalAmount float64
+	var totalWorkHours float64
+	for _, item := range items {
+		amount := item.UnitPrice * item.Quantity
+		totalAmount += amount
+		totalWorkHours += item.WorkHoursTotal
+
+		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), item.ProductName)
+		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), item.ProductCode)
+		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), item.CategoryName)
+		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), item.Spec)
+		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), item.UnitPrice)
+		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), item.TaxRate*100)
+		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.Quantity)
+		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.WorkHoursTotal)
+		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", amount))
+
+		// 设置数据样式
+		for col := 1; col <= 9; col++ {
+			cell, _ := excelize.CoordinatesToCellName(col, row)
+			f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		}
+		row++
+	}
+
+	// 写入合计行
+	f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), "合计")
+	f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), fmt.Sprintf("%.2f", totalWorkHours))
+	f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", totalAmount))
+	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("I%d", row), titleStyle)
+
+	// 设置列宽
+	f.SetColWidth(sheetName, "A", "A", 20)
+	f.SetColWidth(sheetName, "B", "B", 15)
+	f.SetColWidth(sheetName, "C", "C", 15)
+	f.SetColWidth(sheetName, "D", "D", 20)
+	f.SetColWidth(sheetName, "E", "E", 12)
+	f.SetColWidth(sheetName, "F", "F", 12)
+	f.SetColWidth(sheetName, "G", "G", 10)
+	f.SetColWidth(sheetName, "H", "H", 12)
+	f.SetColWidth(sheetName, "I", "I", 12)
+
+	// 获取HTTP请求对象
+	r := ghttp.RequestFromCtx(ctx)
+	if r == nil {
+		return nil, gerror.New("无法获取请求对象")
+	}
+
+	// 设置响应头
+	fileName := fmt.Sprintf("订单明细_%s.xlsx", order.OrderNo)
+	r.Response.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	r.Response.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
+
+	// 写入响应
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, err
+	}
+
+	r.Response.Write(buf.Bytes())
+	r.ExitAll()
 
 	return res, nil
 }

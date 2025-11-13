@@ -99,3 +99,12 @@ type OrderAbandonReq struct {
 
 type OrderAbandonRes struct {
 }
+
+// 导出订单明细请求
+type OrderExportReq struct {
+	g.Meta `path:"/order/export" tags:"Order" method:"get" summary:"导出订单明细"`
+	Id     uint `json:"id" v:"required" dc:"订单ID"`
+}
+
+type OrderExportRes struct {
+}

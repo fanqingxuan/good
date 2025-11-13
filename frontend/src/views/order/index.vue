@@ -11,16 +11,26 @@
         style="width: 340px"
         value-format="yyyy-MM-dd"
       />
+      <el-select
+        v-model="listQuery.status"
+        placeholder="状态"
+        clearable
+        style="width: 120px"
+        class="filter-item"
+      >
+        <el-option label="有效" :value="1" />
+        <el-option label="已废弃" :value="0" />
+      </el-select>
       <el-input
         v-model="listQuery.orderNo"
         placeholder="订单号"
-        style="width: 200px;"
+        style="width: 150px;"
         class="filter-item"
       />
       <el-input
         v-model="listQuery.keyword"
         placeholder="货品关键字"
-        style="width: 200px;"
+        style="width: 150px;"
         class="filter-item"
       />
       <el-button
@@ -33,12 +43,11 @@
       </el-button>
       <el-button
         class="filter-item"
-        style="margin-left: 10px;"
         type="primary"
         icon="el-icon-plus"
         @click="handleCreate"
       >
-        新增订单
+        新增
       </el-button>
     </div>
 
@@ -98,13 +107,16 @@
           <span>{{ row.abandonedAt || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="200" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="260" class-name="small-padding fixed-width">
         <template slot-scope="{row}">
           <el-button v-if="row.status === 1" type="primary" size="mini" @click="handleUpdate(row)">
             编辑
           </el-button>
           <el-button v-if="row.status === 1" size="mini" type="danger" @click="handleAbandon(row)">
             废弃
+          </el-button>
+          <el-button size="mini" type="success" @click="handleExport(row)">
+            导出明细
           </el-button>
         </template>
       </el-table-column>
@@ -316,7 +328,8 @@ export default {
         orderNo: '',
         keyword: '',
         startTime: '',
-        endTime: ''
+        endTime: '',
+        status: 1
       },
       dateRange: [],
       detailDialogVisible: false,
@@ -579,6 +592,40 @@ export default {
           this.getList()
         })
       })
+    },
+    handleExport(row) {
+      // 使用window.open直接下载文件
+      const baseURL = process.env.VUE_APP_BASE_API || '/api/v1'
+      const token = this.$store.getters.token
+      const url = `${baseURL}/order/export?id=${row.id}`
+
+      // 创建一个隐藏的a标签来触发下载
+      const link = document.createElement('a')
+      link.href = url
+      link.setAttribute('download', `订单明细_${row.orderNo}.xlsx`)
+
+      // 需要在请求中添加token
+      fetch(url, {
+        method: 'GET',
+        headers: {
+          'Admin-Token': token
+        }
+      })
+        .then(response => response.blob())
+        .then(blob => {
+          const url = window.URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `订单明细_${row.orderNo}.xlsx`
+          document.body.appendChild(a)
+          a.click()
+          window.URL.revokeObjectURL(url)
+          document.body.removeChild(a)
+        })
+        .catch(error => {
+          console.error('导出失败:', error)
+          this.$message.error('导出失败')
+        })
     }
   }
 }
