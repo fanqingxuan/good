@@ -1,0 +1,538 @@
+package order
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/gogf/gf/v2/database/gdb"
+	"github.com/gogf/gf/v2/errors/gerror"
+	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gtime"
+
+	"demo/api/order/v1"
+	"demo/internal/util/auth"
+)
+
+// generateOrderNo 生成订单号 格式: CF年月日+4位数字自增
+func generateOrderNo(ctx context.Context, tx gdb.TX) (string, error) {
+	now := time.Now()
+	prefix := fmt.Sprintf("CF%s", now.Format("20060102"))
+
+	// 先检查是否有符合条件的订单号
+	count, err := tx.Model("order").
+		Where("order_no LIKE ?", prefix+"%").
+		Count()
+	if err != nil {
+		return "", err
+	}
+
+	// 生成新序号
+	seqNo := 1
+	if count > 0 {
+		// 查询已有的最大序号
+		var result struct {
+			OrderNo string `json:"order_no"`
+		}
+		err = tx.Model("order").
+			Where("order_no LIKE ?", prefix+"%").
+			OrderDesc("order_no").
+			Limit(1).
+			Fields("order_no").
+			Scan(&result)
+		if err != nil {
+			return "", err
+		}
+
+		if result.OrderNo != "" && len(result.OrderNo) >= len(prefix)+4 {
+			// 提取后4位序号
+			var lastSeq int
+			fmt.Sscanf(result.OrderNo[len(prefix):], "%d", &lastSeq)
+			seqNo = lastSeq + 1
+		}
+	}
+
+	return fmt.Sprintf("%s%04d", prefix, seqNo), nil
+}
+
+// List 获取订单列表
+func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.OrderListRes, err error) {
+	res = &v1.OrderListRes{}
+
+	offset := (req.Page - 1) * req.Size
+
+	// 构建查询
+	model := g.DB().Model("order o").
+		LeftJoin("user u1", "o.created_by = u1.id").
+		LeftJoin("user u2", "o.abandoned_by = u2.id").
+		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name")
+
+	// 添加搜索条件
+	if req.OrderNo != "" {
+		model = model.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
+	}
+	if req.Keyword != "" {
+		// 通过订单项关联货品搜索
+		keyword := "%" + req.Keyword + "%"
+		model = model.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
+	}
+	if req.StartTime != "" {
+		model = model.Where("o.created_at >= ?", req.StartTime)
+	}
+	if req.EndTime != "" {
+		model = model.Where("o.created_at <= ?", req.EndTime)
+	}
+	// Status 默认不过滤，显示所有订单
+
+	// 查询列表
+	var orders []struct {
+		Id              uint   `json:"id"`
+		OrderNo         string `json:"order_no"`
+		Status          int    `json:"status"`
+		Remark          string `json:"remark"`
+		CreatedBy       uint   `json:"created_by"`
+		CreatedByName   string `json:"created_by_name"`
+		CreatedAt       string `json:"created_at"`
+		UpdatedAt       string `json:"updated_at"`
+		AbandonedBy     uint   `json:"abandoned_by"`
+		AbandonedByName string `json:"abandoned_by_name"`
+		AbandonedAt     string `json:"abandoned_at"`
+	}
+
+	err = model.OrderDesc("o.id").Limit(offset, req.Size).Scan(&orders)
+	if err != nil {
+		return nil, err
+	}
+
+	// 查询总数 - 重新构建查询以避免 Fields 影响
+	countModel := g.DB().Model("order o")
+
+	// 添加相同的搜索条件
+	if req.OrderNo != "" {
+		countModel = countModel.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
+	}
+	if req.Keyword != "" {
+		keyword := "%" + req.Keyword + "%"
+		countModel = countModel.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
+	}
+	if req.StartTime != "" {
+		countModel = countModel.Where("o.created_at >= ?", req.StartTime)
+	}
+	if req.EndTime != "" {
+		countModel = countModel.Where("o.created_at <= ?", req.EndTime)
+	}
+	// Status 默认不过滤，显示所有订单
+
+	total, err := countModel.Count()
+	if err != nil {
+		return nil, err
+	}
+
+	res.List = make([]v1.OrderItem, len(orders))
+	for i, ord := range orders {
+		// 计算该订单的总工时
+		totalWorkHours, err := g.DB().Model("order_item").
+			Where("order_id", ord.Id).
+			Sum("work_hours_total")
+		if err != nil {
+			totalWorkHours = 0
+		}
+
+		// 计算该订单的总金额（单价 × 数量，保留2位小数）
+		var totalAmount float64
+		err = g.DB().Model("order_item").
+			Where("order_id", ord.Id).
+			Fields("SUM(ROUND(unit_price * quantity, 2)) as total").
+			Scan(&totalAmount)
+		if err != nil {
+			totalAmount = 0
+		}
+
+		res.List[i] = v1.OrderItem{
+			Id:              ord.Id,
+			OrderNo:         ord.OrderNo,
+			Status:          ord.Status,
+			Remark:          ord.Remark,
+			CreatedBy:       ord.CreatedBy,
+			CreatedByName:   ord.CreatedByName,
+			CreatedAt:       ord.CreatedAt,
+			UpdatedAt:       ord.UpdatedAt,
+			AbandonedBy:     ord.AbandonedBy,
+			AbandonedByName: ord.AbandonedByName,
+			AbandonedAt:     ord.AbandonedAt,
+			TotalWorkHours:  totalWorkHours,
+			TotalAmount:     totalAmount,
+		}
+	}
+	res.Total = total
+
+	return res, nil
+}
+
+// Detail 获取订单详情
+func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res *v1.OrderDetailRes, err error) {
+	res = &v1.OrderDetailRes{}
+
+	// 查询订单主信息
+	var order struct {
+		Id              uint   `json:"id"`
+		OrderNo         string `json:"order_no"`
+		Status          int    `json:"status"`
+		Remark          string `json:"remark"`
+		CreatedBy       uint   `json:"created_by"`
+		CreatedByName   string `json:"created_by_name"`
+		CreatedAt       string `json:"created_at"`
+		UpdatedAt       string `json:"updated_at"`
+		AbandonedBy     uint   `json:"abandoned_by"`
+		AbandonedByName string `json:"abandoned_by_name"`
+		AbandonedAt     string `json:"abandoned_at"`
+	}
+
+	err = g.DB().Model("order o").
+		LeftJoin("user u1", "o.created_by = u1.id").
+		LeftJoin("user u2", "o.abandoned_by = u2.id").
+		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name").
+		Where("o.id", req.Id).
+		Scan(&order)
+	if err != nil {
+		return nil, err
+	}
+
+	if order.Id == 0 {
+		return nil, gerror.New("订单不存在")
+	}
+
+	// 计算总工时
+	totalWorkHours, err := g.DB().Model("order_item").
+		Where("order_id", req.Id).
+		Sum("work_hours_total")
+	if err != nil {
+		totalWorkHours = 0
+	}
+
+	// 计算总金额（保留2位小数）
+	var totalAmount float64
+	err = g.DB().Model("order_item").
+		Where("order_id", req.Id).
+		Fields("SUM(ROUND(unit_price * quantity, 2)) as total").
+		Scan(&totalAmount)
+	if err != nil {
+		totalAmount = 0
+	}
+
+	res.OrderItem = v1.OrderItem{
+		Id:              order.Id,
+		OrderNo:         order.OrderNo,
+		Status:          order.Status,
+		Remark:          order.Remark,
+		CreatedBy:       order.CreatedBy,
+		CreatedByName:   order.CreatedByName,
+		CreatedAt:       order.CreatedAt,
+		UpdatedAt:       order.UpdatedAt,
+		AbandonedBy:     order.AbandonedBy,
+		AbandonedByName: order.AbandonedByName,
+		AbandonedAt:     order.AbandonedAt,
+		TotalWorkHours:  totalWorkHours,
+		TotalAmount:     totalAmount,
+	}
+
+	// 查询订单项
+	var items []struct {
+		Id             uint    `json:"id"`
+		ProductId      uint    `json:"product_id"`
+		ProductName    string  `json:"product_name"`
+		ProductCode    string  `json:"product_code"`
+		Pinyin         string  `json:"pinyin"`
+		CategoryName   string  `json:"category_name"`
+		Spec           string  `json:"spec"`
+		UnitPrice      float64 `json:"unit_price"`
+		TaxRate        float64 `json:"tax_rate"`
+		Quantity       float64 `json:"quantity"`
+		WorkHoursTotal float64 `json:"work_hours_total"`
+	}
+
+	err = g.DB().Model("order_item").
+		Where("order_id", req.Id).
+		Scan(&items)
+	if err != nil {
+		return nil, err
+	}
+
+	res.Items = make([]v1.OrderItemDetail, len(items))
+	for i, item := range items {
+		// 计算单位工时：总工时 / 数量
+		var workHours float64
+		if item.Quantity > 0 {
+			workHours = item.WorkHoursTotal / item.Quantity
+		}
+
+		res.Items[i] = v1.OrderItemDetail{
+			Id:             item.Id,
+			ProductId:      item.ProductId,
+			ProductName:    item.ProductName,
+			ProductCode:    item.ProductCode,
+			Pinyin:         item.Pinyin,
+			CategoryName:   item.CategoryName,
+			Spec:           item.Spec,
+			UnitPrice:      item.UnitPrice,
+			TaxRate:        item.TaxRate,
+			Quantity:       item.Quantity,
+			WorkHours:      workHours,
+			WorkHoursTotal: item.WorkHoursTotal,
+		}
+	}
+
+	return res, nil
+}
+
+// Create 创建订单
+func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res *v1.OrderCreateRes, err error) {
+	res = &v1.OrderCreateRes{}
+
+	if len(req.Items) == 0 {
+		return nil, gerror.New("订单项不能为空")
+	}
+
+	// 获取当前登录用户ID
+	userId := auth.GetCurrentUserId(ctx)
+	if userId == 0 {
+		return nil, gerror.New("未登录或登录已过期")
+	}
+
+	// 开启事务
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// 生成订单号
+		orderNo, err := generateOrderNo(ctx, tx)
+		if err != nil {
+			return err
+		}
+
+		// 插入订单主记录
+		result, err := tx.Model("order").Data(g.Map{
+			"order_no":   orderNo,
+			"status":     1,
+			"remark":     req.Remark,
+			"created_by": userId,
+			"created_at": gtime.Now(),
+		}).Insert()
+		if err != nil {
+			return err
+		}
+
+		orderId, err := result.LastInsertId()
+		if err != nil {
+			return err
+		}
+
+		res.Id = uint(orderId)
+		res.OrderNo = orderNo
+
+		// 插入订单项
+		for _, item := range req.Items {
+			// 查询货品信息
+			var product struct {
+				Id           uint    `json:"id"`
+				Name         string  `json:"name"`
+				Code         string  `json:"code"`
+				Pinyin       string  `json:"pinyin"`
+				CategoryId   uint    `json:"category_id"`
+				CategoryName string  `json:"category_name"`
+				Spec         string  `json:"spec"`
+				TaxPrice     float64 `json:"tax_price"`
+				TaxRate      float64 `json:"tax_rate"`
+				WorkHours    float64 `json:"work_hours"`
+			}
+
+			err = tx.Model("product p").
+				LeftJoin("category c", "p.category_id = c.id").
+				Fields("p.*, c.name as category_name").
+				Where("p.id", item.ProductId).
+				Where("p.status", 1).
+				Scan(&product)
+			if err != nil {
+				return err
+			}
+
+			if product.Id == 0 {
+				return gerror.New(fmt.Sprintf("货品ID %d 不存在", item.ProductId))
+			}
+
+			// 计算工时合计
+			workHoursTotal := product.WorkHours * item.Quantity
+
+			// 插入订单项
+			_, err = tx.Model("order_item").Data(g.Map{
+				"order_id":         orderId,
+				"product_id":       product.Id,
+				"product_name":     product.Name,
+				"product_code":     product.Code,
+				"pinyin":           product.Pinyin,
+				"category_name":    product.CategoryName,
+				"spec":             product.Spec,
+				"unit_price":       product.TaxPrice,
+				"tax_rate":         product.TaxRate,
+				"quantity":         item.Quantity,
+				"work_hours_total": workHoursTotal,
+			}).Insert()
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
+// Update 更新订单
+func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res *v1.OrderUpdateRes, err error) {
+	res = &v1.OrderUpdateRes{}
+
+	if len(req.Items) == 0 {
+		return nil, gerror.New("订单项不能为空")
+	}
+
+	// 开启事务
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		// 检查订单是否存在且未废弃
+		var order struct {
+			Id     uint `json:"id"`
+			Status int  `json:"status"`
+		}
+		err := tx.Model("order").
+			Where("id", req.Id).
+			Scan(&order)
+		if err != nil {
+			return err
+		}
+
+		if order.Id == 0 {
+			return gerror.New("订单不存在")
+		}
+		if order.Status == 0 {
+			return gerror.New("订单已废弃，无法修改")
+		}
+
+		// 更新订单主记录
+		_, err = tx.Model("order").
+			Where("id", req.Id).
+			Data(g.Map{
+				"remark": req.Remark,
+			}).
+			Update()
+		if err != nil {
+			return err
+		}
+
+		// 删除旧订单项
+		_, err = tx.Model("order_item").
+			Where("order_id", req.Id).
+			Delete()
+		if err != nil {
+			return err
+		}
+
+		// 插入新订单项
+		for _, item := range req.Items {
+			// 查询货品信息
+			var product struct {
+				Id           uint    `json:"id"`
+				Name         string  `json:"name"`
+				Code         string  `json:"code"`
+				Pinyin       string  `json:"pinyin"`
+				CategoryId   uint    `json:"category_id"`
+				CategoryName string  `json:"category_name"`
+				Spec         string  `json:"spec"`
+				TaxPrice     float64 `json:"tax_price"`
+				TaxRate      float64 `json:"tax_rate"`
+				WorkHours    float64 `json:"work_hours"`
+			}
+
+			err = tx.Model("product p").
+				LeftJoin("category c", "p.category_id = c.id").
+				Fields("p.*, c.name as category_name").
+				Where("p.id", item.ProductId).
+				Where("p.status", 1).
+				Scan(&product)
+			if err != nil {
+				return err
+			}
+
+			if product.Id == 0 {
+				return gerror.New(fmt.Sprintf("货品ID %d 不存在", item.ProductId))
+			}
+
+			// 计算工时合计
+			workHoursTotal := product.WorkHours * item.Quantity
+
+			// 插入订单项
+			_, err = tx.Model("order_item").Data(g.Map{
+				"order_id":         req.Id,
+				"product_id":       product.Id,
+				"product_name":     product.Name,
+				"product_code":     product.Code,
+				"pinyin":           product.Pinyin,
+				"category_name":    product.CategoryName,
+				"spec":             product.Spec,
+				"unit_price":       product.TaxPrice,
+				"tax_rate":         product.TaxRate,
+				"quantity":         item.Quantity,
+				"work_hours_total": workHoursTotal,
+			}).Insert()
+			if err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
+// Abandon 废弃订单
+func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (res *v1.OrderAbandonRes, err error) {
+	res = &v1.OrderAbandonRes{}
+
+	// 获取当前登录用户ID
+	userId := auth.GetCurrentUserId(ctx)
+	if userId == 0 {
+		return nil, gerror.New("未登录或登录已过期")
+	}
+
+	// 检查订单是否存在
+	count, err := g.DB().Model("order").
+		Where("id", req.Id).
+		Where("status", 1).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+	if count == 0 {
+		return nil, gerror.New("订单不存在或已废弃")
+	}
+
+	// 更新订单状态
+	_, err = g.DB().Model("order").
+		Where("id", req.Id).
+		Data(g.Map{
+			"status":       0,
+			"abandoned_by": userId,
+			"abandoned_at": gtime.Now(),
+		}).
+		Update()
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}

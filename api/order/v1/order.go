@@ -1,0 +1,101 @@
+package v1
+
+import (
+	"github.com/gogf/gf/v2/frame/g"
+)
+
+// 订单列表请求
+type OrderListReq struct {
+	g.Meta      `path:"/order/list" tags:"Order" method:"get" summary:"订单列表"`
+	Page        int    `json:"page" v:"required|min:1" dc:"页码"`
+	Size        int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
+	OrderNo     string `json:"orderNo" dc:"单号"`
+	Keyword     string `json:"keyword" dc:"货品搜索关键字"`
+	StartTime   string `json:"startTime" dc:"开始时间"`
+	EndTime     string `json:"endTime" dc:"结束时间"`
+	Status      int    `json:"status" dc:"状态"`
+}
+
+type OrderListRes struct {
+	List  []OrderItem `json:"list"`
+	Total int         `json:"total"`
+}
+
+type OrderItem struct {
+	Id              uint    `json:"id"`
+	OrderNo         string  `json:"orderNo"`
+	Status          int     `json:"status"`
+	Remark          string  `json:"remark"`
+	CreatedBy       uint    `json:"createdBy"`
+	CreatedByName   string  `json:"createdByName"`
+	CreatedAt       string  `json:"createdAt"`
+	UpdatedAt       string  `json:"updatedAt"`
+	AbandonedBy     uint    `json:"abandonedBy"`
+	AbandonedByName string  `json:"abandonedByName"`
+	AbandonedAt     string  `json:"abandonedAt"`
+	TotalWorkHours  float64 `json:"totalWorkHours"`
+	TotalAmount     float64 `json:"totalAmount"`
+}
+
+// 订单详情请求
+type OrderDetailReq struct {
+	g.Meta `path:"/order/detail" tags:"Order" method:"get" summary:"订单详情"`
+	Id     uint `json:"id" v:"required" dc:"订单ID"`
+}
+
+type OrderDetailRes struct {
+	OrderItem
+	Items []OrderItemDetail `json:"items"`
+}
+
+type OrderItemDetail struct {
+	Id             uint    `json:"id"`
+	ProductId      uint    `json:"productId"`
+	ProductName    string  `json:"productName"`
+	ProductCode    string  `json:"productCode"`
+	Pinyin         string  `json:"pinyin"`
+	CategoryName   string  `json:"categoryName"`
+	Spec           string  `json:"spec"`
+	UnitPrice      float64 `json:"unitPrice"`
+	TaxRate        float64 `json:"taxRate"`
+	Quantity       float64 `json:"quantity"`
+	WorkHours      float64 `json:"workHours"`
+	WorkHoursTotal float64 `json:"workHoursTotal"`
+}
+
+// 创建订单请求
+type OrderCreateReq struct {
+	g.Meta `path:"/order/create" tags:"Order" method:"post" summary:"创建订单"`
+	Remark string               `json:"remark" dc:"备注"`
+	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"订单项"`
+}
+
+type OrderItemCreateReq struct {
+	ProductId uint    `json:"productId" v:"required" dc:"货品ID"`
+	Quantity  float64 `json:"quantity" v:"required|min:0.01" dc:"数量"`
+}
+
+type OrderCreateRes struct {
+	Id      uint   `json:"id"`
+	OrderNo string `json:"orderNo"`
+}
+
+// 更新订单请求
+type OrderUpdateReq struct {
+	g.Meta `path:"/order/update" tags:"Order" method:"post" summary:"更新订单"`
+	Id     uint                 `json:"id" v:"required" dc:"订单ID"`
+	Remark string               `json:"remark" dc:"备注"`
+	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"订单项"`
+}
+
+type OrderUpdateRes struct {
+}
+
+// 废弃订单请求
+type OrderAbandonReq struct {
+	g.Meta `path:"/order/abandon" tags:"Order" method:"post" summary:"废弃订单"`
+	Id     uint `json:"id" v:"required" dc:"订单ID"`
+}
+
+type OrderAbandonRes struct {
+}

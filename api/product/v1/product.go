@@ -1,0 +1,109 @@
+package v1
+
+import (
+	"github.com/gogf/gf/v2/frame/g"
+)
+
+// 货品列表请求
+type ProductListReq struct {
+	g.Meta   `path:"/product/list" tags:"Product" method:"get" summary:"货品列表"`
+	Page     int    `json:"page" v:"required|min:1" dc:"页码"`
+	Size     int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
+	Keyword  string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
+	Category uint   `json:"category" dc:"分类ID"`
+	Status   int    `json:"status" dc:"状态"`
+}
+
+type ProductListRes struct {
+	List  []ProductItem `json:"list"`
+	Total int           `json:"total"`
+}
+
+type ProductItem struct {
+	Id           uint    `json:"id"`
+	Name         string  `json:"name"`
+	Pinyin       string  `json:"pinyin"`
+	Code         string  `json:"code"`
+	CategoryId   uint    `json:"categoryId"`
+	CategoryName string  `json:"categoryName"`
+	UnitId       uint    `json:"unitId"`
+	UnitName     string  `json:"unitName"`
+	Spec         string  `json:"spec"`
+	Status       int     `json:"status"`
+	TaxPrice     float64 `json:"taxPrice"`
+	TaxRate      float64 `json:"taxRate"`
+	WorkHours    float64 `json:"workHours"`
+	IsSystem     int     `json:"isSystem"`
+	CreatedAt    string  `json:"createdAt"`
+	UpdatedAt    string  `json:"updatedAt"`
+}
+
+// 货品详情请求
+type ProductDetailReq struct {
+	g.Meta `path:"/product/detail" tags:"Product" method:"get" summary:"货品详情"`
+	Id     uint `json:"id" v:"required" dc:"货品ID"`
+}
+
+type ProductDetailRes struct {
+	ProductItem
+	CustomAttrs []ProductCustomAttr `json:"customAttrs"`
+}
+
+type ProductCustomAttr struct {
+	AttrId    uint   `json:"attrId"`
+	AttrName  string `json:"attrName"`
+	AttrType  string `json:"attrType"`
+	AttrValue string `json:"attrValue"`
+}
+
+// 创建货品请求
+type ProductCreateReq struct {
+	g.Meta      `path:"/product/create" tags:"Product" method:"post" summary:"创建货品"`
+	Name        string                       `json:"name" v:"required|length:1,200" dc:"货品名称"`
+	Code        string                       `json:"code" dc:"货品编号"`
+	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
+	UnitId      uint                         `json:"unitId" dc:"单位ID"`
+	Spec        string                       `json:"spec" dc:"规格"`
+	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`
+	TaxRate     float64                      `json:"taxRate" dc:"税点"`
+	WorkHours   float64                      `json:"workHours" v:"min:0" dc:"工时"`
+	IsSystem    int                          `json:"isSystem" dc:"是否系统内置"`
+	CustomAttrs []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
+}
+
+type ProductCustomAttrValueItem struct {
+	AttrId    uint   `json:"attrId" v:"required"`
+	AttrValue string `json:"attrValue"`
+}
+
+type ProductCreateRes struct {
+	Id uint `json:"id"`
+}
+
+// 更新货品请求
+type ProductUpdateReq struct {
+	g.Meta      `path:"/product/update" tags:"Product" method:"post" summary:"更新货品"`
+	Id          uint                         `json:"id" v:"required" dc:"货品ID"`
+	Name        string                       `json:"name" v:"required|length:1,200" dc:"货品名称"`
+	Code        string                       `json:"code" dc:"货品编号"`
+	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
+	UnitId      uint                         `json:"unitId" dc:"单位ID"`
+	Spec        string                       `json:"spec" dc:"规格"`
+	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`
+	TaxRate     float64                      `json:"taxRate" dc:"税点"`
+	WorkHours   float64                      `json:"workHours" v:"min:0" dc:"工时"`
+	IsSystem    int                          `json:"isSystem" dc:"是否系统内置"`
+	CustomAttrs []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
+}
+
+type ProductUpdateRes struct {
+}
+
+// 删除货品请求
+type ProductDeleteReq struct {
+	g.Meta `path:"/product/delete" tags:"Product" method:"post" summary:"删除货品"`
+	Id     uint `json:"id" v:"required" dc:"货品ID"`
+}
+
+type ProductDeleteRes struct {
+}
