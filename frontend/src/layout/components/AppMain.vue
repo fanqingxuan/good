@@ -17,18 +17,15 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@import '@/styles/variables.scss';
+
 .app-main {
-  min-height: calc(100vh - 50px);
+  min-height: calc(100vh - 60px);
   width: 100%;
   position: relative;
   overflow: hidden;
-  padding: 20px;
-  background-color: #f0f2f5;
-}
-.app-container {
-  padding: 20px;
-  background-color: #fff;
-  border-radius: 4px;
+  padding: 24px;
+  background-color: $bg-color;
 }
 </style>

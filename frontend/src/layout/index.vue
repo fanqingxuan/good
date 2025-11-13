@@ -5,50 +5,84 @@
         :default-active="activeMenu"
         :background-color="'#304156'"
         :text-color="'#bfcbd9'"
-        :active-text-color="'#409EFF'"
+        :active-text-color="'#667eea'"
         mode="vertical"
         router
+        class="sidebar-menu"
       >
         <div class="logo-container">
+          <div class="logo-icon">
+            <i class="el-icon-s-goods"></i>
+          </div>
           <h1 class="sidebar-title">货品管理系统</h1>
         </div>
-        <el-menu-item index="/dashboard">
-          <i class="el-icon-s-home"></i>
-          <span slot="title">首页</span>
+
+        <el-menu-item index="/dashboard" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-s-home menu-icon"></i>
+            <span slot="title" class="menu-text">首页</span>
+          </div>
         </el-menu-item>
-        <el-menu-item index="/category/index">
-          <i class="el-icon-folder"></i>
-          <span slot="title">分类管理</span>
+
+        <el-menu-item index="/category/index" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-folder menu-icon"></i>
+            <span slot="title" class="menu-text">分类管理</span>
+          </div>
         </el-menu-item>
-        <el-menu-item index="/custom-attr/index">
-          <i class="el-icon-setting"></i>
-          <span slot="title">自定义属性</span>
+
+        <el-menu-item index="/custom-attr/index" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-setting menu-icon"></i>
+            <span slot="title" class="menu-text">自定义属性</span>
+          </div>
         </el-menu-item>
-        <el-menu-item index="/product/index">
-          <i class="el-icon-goods"></i>
-          <span slot="title">货品管理</span>
+
+        <el-menu-item index="/product/index" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-goods menu-icon"></i>
+            <span slot="title" class="menu-text">货品管理</span>
+          </div>
         </el-menu-item>
-        <el-menu-item index="/order/index">
-          <i class="el-icon-document"></i>
-          <span slot="title">订单管理</span>
+
+        <el-menu-item index="/order/index" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-document menu-icon"></i>
+            <span slot="title" class="menu-text">订单管理</span>
+          </div>
         </el-menu-item>
-        <el-menu-item index="/user/index">
-          <i class="el-icon-user"></i>
-          <span slot="title">用户管理</span>
+
+        <el-menu-item index="/user/index" class="menu-item-custom">
+          <div class="menu-item-content">
+            <i class="el-icon-user menu-icon"></i>
+            <span slot="title" class="menu-text">用户管理</span>
+          </div>
         </el-menu-item>
       </el-menu>
     </div>
+
     <div class="main-container">
       <div class="navbar">
-        <div class="right-menu">
+        <div class="navbar-left">
+          <el-breadcrumb separator="/">
+            <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item v-if="currentRouteName">{{ currentRouteName }}</el-breadcrumb-item>
+          </el-breadcrumb>
+        </div>
+
+        <div class="navbar-right">
           <el-dropdown class="avatar-container" trigger="click">
             <div class="avatar-wrapper">
+              <div class="user-avatar">
+                <i class="el-icon-user-solid"></i>
+              </div>
               <span class="user-name">{{ userName }}</span>
-              <i class="el-icon-caret-bottom" />
+              <i class="el-icon-arrow-down arrow-icon" />
             </div>
             <el-dropdown-menu slot="dropdown" class="user-dropdown">
               <el-dropdown-item @click.native="logout">
-                <span style="display:block;">退出登录</span>
+                <i class="el-icon-switch-button"></i>
+                <span>退出登录</span>
               </el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
@@ -61,6 +95,15 @@
 
 <script>
 import AppMain from './components/AppMain'
+
+const routeNameMap = {
+  '/dashboard': '首页',
+  '/category/index': '分类管理',
+  '/custom-attr/index': '自定义属性',
+  '/product/index': '货品管理',
+  '/order/index': '订单管理',
+  '/user/index': '用户管理'
+}
 
 export default {
   name: 'Layout',
@@ -76,6 +119,9 @@ export default {
     userName() {
       const userInfo = this.$store.state.user.userInfo
       return userInfo ? userInfo.realName || userInfo.username : '用户'
+    },
+    currentRouteName() {
+      return routeNameMap[this.$route.path] || ''
     }
   },
   methods: {
@@ -88,93 +134,248 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+@import '@/styles/variables.scss';
+
 .app-wrapper {
   position: relative;
   height: 100%;
   width: 100%;
-
-  &.mobile.openSidebar {
-    position: fixed;
-    top: 0;
-  }
 }
 
 .sidebar-container {
-  width: 210px !important;
-  background-color: #304156;
+  width: $sideBarWidth;
+  background-color: $menuBg;
   height: 100%;
   position: fixed;
-  font-size: 0px;
   top: 0;
   bottom: 0;
   left: 0;
   z-index: 1001;
   overflow: hidden;
+  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
 
   .logo-container {
     width: 100%;
-    height: 50px;
-    line-height: 50px;
-    background: #2b2f3a;
-    text-align: center;
-    overflow: hidden;
+    height: 70px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 10px;
+    position: relative;
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 5px;
+
+      i {
+        font-size: 24px;
+        color: #fff;
+      }
+    }
 
     .sidebar-title {
-      display: inline-block;
       margin: 0;
       color: #fff;
       font-weight: 600;
-      line-height: 50px;
       font-size: 14px;
-      font-family: Avenir, Helvetica Neue, Arial, Helvetica, sans-serif;
-      vertical-align: middle;
+      text-align: center;
+      letter-spacing: 1px;
+    }
+  }
+
+  .sidebar-menu {
+    border: none;
+    height: calc(100% - 70px);
+    overflow-y: auto;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 3px;
+    }
+  }
+
+  ::v-deep .menu-item-custom {
+    margin: 4px 8px;
+    border-radius: 8px;
+    overflow: hidden;
+    transition: all 0.3s;
+
+    &:hover {
+      background-color: $menuHover !important;
+    }
+
+    &.is-active {
+      background: linear-gradient(90deg, rgba(102, 126, 234, 0.2) 0%, rgba(118, 75, 162, 0.1) 100%) !important;
+      position: relative;
+
+      &::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 3px;
+        background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+      }
+
+      .menu-item-content {
+        .menu-icon {
+          color: #667eea;
+          transform: scale(1.1);
+        }
+
+        .menu-text {
+          color: #667eea;
+          font-weight: 600;
+        }
+      }
+    }
+
+    .menu-item-content {
+      display: flex;
+      align-items: center;
+      padding: 2px 0;
+
+      .menu-icon {
+        font-size: 18px;
+        margin-right: 12px;
+        transition: all 0.3s;
+        min-width: 18px;
+      }
+
+      .menu-text {
+        font-size: 14px;
+        transition: all 0.3s;
+      }
     }
   }
 }
 
 .main-container {
   min-height: 100%;
-  transition: margin-left .28s;
-  margin-left: 210px;
+  transition: margin-left 0.28s;
+  margin-left: $sideBarWidth;
   position: relative;
+  background-color: $bg-color;
 }
 
 .navbar {
-  height: 50px;
-  overflow: hidden;
-  position: relative;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0,21,41,.08);
+  height: 60px;
+  background: $navbar-bg;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 999;
 
-  .right-menu {
-    float: right;
-    height: 100%;
-    line-height: 50px;
+  .navbar-left {
+    flex: 1;
 
-    &:focus {
-      outline: none;
-    }
+    ::v-deep .el-breadcrumb {
+      font-size: 14px;
+      line-height: 60px;
 
-    .avatar-container {
-      margin-right: 30px;
+      .el-breadcrumb__inner {
+        color: $text-regular;
+        font-weight: 500;
 
-      .avatar-wrapper {
-        margin-top: 5px;
-        position: relative;
-        cursor: pointer;
+        &.is-link {
+          color: $text-secondary;
 
-        .user-name {
-          margin-right: 10px;
-        }
-
-        .el-icon-caret-bottom {
-          cursor: pointer;
-          position: absolute;
-          right: -20px;
-          top: 25px;
-          font-size: 12px;
+          &:hover {
+            color: $primary-color;
+          }
         }
       }
+    }
+  }
+
+  .navbar-right {
+    display: flex;
+    align-items: center;
+
+    .avatar-container {
+      cursor: pointer;
+      transition: all 0.3s;
+
+      &:hover {
+        .avatar-wrapper {
+          .user-avatar {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+          }
+        }
+      }
+
+      .avatar-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+
+        .user-avatar {
+          width: 36px;
+          height: 36px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #a8b5ff 0%, #b89fd9 100%);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          transition: all 0.3s;
+
+          i {
+            font-size: 18px;
+            color: #fff;
+          }
+        }
+
+        .user-name {
+          font-size: 14px;
+          color: $text-primary;
+          font-weight: 500;
+        }
+
+        .arrow-icon {
+          font-size: 12px;
+          color: $text-secondary;
+          transition: transform 0.3s;
+        }
+      }
+    }
+  }
+}
+
+::v-deep .user-dropdown {
+  margin-top: 10px !important;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+
+  .el-dropdown-menu__item {
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    i {
+      font-size: 16px;
+    }
+
+    &:hover {
+      background-color: #f5f7fa;
+      color: $primary-color;
     }
   }
 }

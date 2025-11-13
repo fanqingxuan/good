@@ -1,59 +1,84 @@
 <template>
   <div class="login-container">
-    <el-form
-      ref="loginForm"
-      :model="loginForm"
-      :rules="loginRules"
-      class="login-form"
-      auto-complete="on"
-      label-position="left"
-    >
-      <div class="title-container">
-        <h3 class="title">货品管理系统</h3>
+    <div class="login-background">
+      <div class="bg-circles">
+        <div class="circle circle-1"></div>
+        <div class="circle circle-2"></div>
+        <div class="circle circle-3"></div>
       </div>
+    </div>
 
-      <el-form-item prop="username">
-        <span class="svg-container">
-          <i class="el-icon-user"></i>
-        </span>
-        <el-input
-          ref="username"
-          v-model="loginForm.username"
-          placeholder="用户名"
-          name="username"
-          type="text"
-          tabindex="1"
+    <div class="login-content">
+      <div class="login-card">
+        <div class="brand-section">
+          <div class="brand-logo">
+            <i class="el-icon-s-goods"></i>
+          </div>
+          <h2 class="brand-title">货品管理系统</h2>
+          <p class="brand-subtitle">Product Management System</p>
+        </div>
+
+        <el-form
+          ref="loginForm"
+          :model="loginForm"
+          :rules="loginRules"
+          class="login-form"
           auto-complete="on"
-        />
-      </el-form-item>
+        >
+          <el-form-item prop="username">
+            <el-input
+              ref="username"
+              v-model="loginForm.username"
+              placeholder="请输入用户名"
+              name="username"
+              type="text"
+              tabindex="1"
+              auto-complete="on"
+              prefix-icon="el-icon-user"
+              size="large"
+            />
+          </el-form-item>
 
-      <el-form-item prop="password">
-        <span class="svg-container">
-          <i class="el-icon-lock"></i>
-        </span>
-        <el-input
-          :key="passwordType"
-          ref="password"
-          v-model="loginForm.password"
-          :type="passwordType"
-          placeholder="密码"
-          name="password"
-          tabindex="2"
-          auto-complete="on"
-          @keyup.enter.native="handleLogin"
-        />
-        <span class="show-pwd" @click="showPwd">
-          <i :class="passwordType === 'password' ? 'el-icon-view' : 'el-icon-close'"></i>
-        </span>
-      </el-form-item>
+          <el-form-item prop="password">
+            <el-input
+              :key="passwordType"
+              ref="password"
+              v-model="loginForm.password"
+              :type="passwordType"
+              placeholder="请输入密码"
+              name="password"
+              tabindex="2"
+              auto-complete="on"
+              prefix-icon="el-icon-lock"
+              size="large"
+              @keyup.enter.native="handleLogin"
+            >
+              <i
+                slot="suffix"
+                :class="passwordType === 'password' ? 'el-icon-view' : 'el-icon-delete'"
+                class="password-toggle"
+                @click="showPwd"
+              />
+            </el-input>
+          </el-form-item>
 
-      <el-button
-        :loading="loading"
-        type="primary"
-        style="width:100%;margin-bottom:30px;"
-        @click.native.prevent="handleLogin"
-      >登录</el-button>
-    </el-form>
+          <el-button
+            :loading="loading"
+            type="primary"
+            size="large"
+            class="login-button"
+            @click.native.prevent="handleLogin"
+          >
+            <span v-if="!loading">立即登录</span>
+            <span v-else>登录中...</span>
+          </el-button>
+        </el-form>
+
+        <div class="login-footer">
+          <p>© 2025 货品管理系统 All Rights Reserved</p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -121,53 +146,232 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-$bg:#283443;
-$light_gray:#fff;
-$cursor: #fff;
-
 .login-container {
-  min-height: 100%;
+  min-height: 100vh;
   width: 100%;
-  background-color: $bg;
+  position: relative;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  .login-form {
-    position: relative;
-    width: 520px;
-    max-width: 100%;
-    padding: 160px 35px 0;
-    margin: 0 auto;
+.login-background {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  z-index: 0;
+
+  .bg-circles {
+    position: absolute;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
+
+    .circle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.1);
+      animation: float 20s infinite ease-in-out;
+
+      &.circle-1 {
+        width: 300px;
+        height: 300px;
+        top: -100px;
+        left: -100px;
+        animation-delay: 0s;
+      }
+
+      &.circle-2 {
+        width: 500px;
+        height: 500px;
+        bottom: -150px;
+        right: -150px;
+        animation-delay: 5s;
+      }
+
+      &.circle-3 {
+        width: 200px;
+        height: 200px;
+        top: 50%;
+        right: 10%;
+        animation-delay: 10s;
+      }
+    }
   }
+}
 
-  .title-container {
-    position: relative;
+@keyframes float {
+  0%, 100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(50px, 50px) scale(1.1);
+  }
+}
 
-    .title {
-      font-size: 26px;
-      color: $light_gray;
-      margin: 0px auto 40px auto;
-      text-align: center;
-      font-weight: bold;
+.login-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 450px;
+  padding: 20px;
+}
+
+.login-card {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 20px;
+  padding: 50px 40px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.6s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.brand-section {
+  text-align: center;
+  margin-bottom: 40px;
+
+  .brand-logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+
+    i {
+      font-size: 40px;
+      color: #fff;
     }
   }
 
-  .svg-container {
-    padding: 6px 5px 6px 15px;
-    color: $light_gray;
-    vertical-align: middle;
-    width: 30px;
-    display: inline-block;
+  .brand-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #2c3e50;
+    margin: 0 0 10px 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 
-  .show-pwd {
-    position: absolute;
-    right: 10px;
-    top: 7px;
+  .brand-subtitle {
+    font-size: 14px;
+    color: #7f8c8d;
+    margin: 0;
+    letter-spacing: 1px;
+  }
+}
+
+.login-form {
+  .el-form-item {
+    margin-bottom: 28px;
+
+    ::v-deep .el-input__inner {
+      height: 50px;
+      line-height: 50px;
+      border-radius: 12px;
+      border: 2px solid #e8ecf1;
+      padding-left: 45px;
+      font-size: 15px;
+      transition: all 0.3s;
+
+      &:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+    }
+
+    ::v-deep .el-input__prefix {
+      left: 15px;
+      font-size: 18px;
+      color: #95a5a6;
+    }
+
+    .password-toggle {
+      cursor: pointer;
+      color: #95a5a6;
+      font-size: 18px;
+      transition: color 0.3s;
+
+      &:hover {
+        color: #667eea;
+      }
+    }
+  }
+
+  .login-button {
+    width: 100%;
+    height: 50px;
+    border-radius: 12px;
     font-size: 16px;
-    color: $light_gray;
-    cursor: pointer;
-    user-select: none;
+    font-weight: 600;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+    transition: opacity 0.3s;
+    margin-top: 10px;
+
+    &:hover,
+    &:focus {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      opacity: 0.9;
+    }
+
+    &:active {
+      opacity: 1;
+    }
+  }
+}
+
+.login-footer {
+  margin-top: 30px;
+  text-align: center;
+
+  p {
+    font-size: 12px;
+    color: #95a5a6;
+    margin: 0;
+  }
+}
+
+// 响应式设计
+@media screen and (max-width: 768px) {
+  .login-card {
+    padding: 40px 30px;
+  }
+
+  .brand-section {
+    .brand-logo {
+      width: 60px;
+      height: 60px;
+
+      i {
+        font-size: 30px;
+      }
+    }
+
+    .brand-title {
+      font-size: 26px;
+    }
   }
 }
 </style>

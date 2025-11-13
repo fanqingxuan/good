@@ -1,22 +1,68 @@
-// base color
-$blue:#324157;
-$light-blue:#3A71A8;
-$red:#C03639;
+// 主题色系 - 现代化商业配色
+$primary-color: #667eea;
+$primary-light: #8899f2;
+$primary-dark: #5568d3;
+$primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+
+$secondary-color: #764ba2;
+$success-color: #52c41a;
+$warning-color: #faad14;
+$danger-color: #f5222d;
+$info-color: #1890ff;
+
+// 文字颜色
+$text-primary: #2c3e50;
+$text-regular: #606266;
+$text-secondary: #909399;
+$text-placeholder: #c0c4cc;
+
+// 边框颜色
+$border-base: #dcdfe6;
+$border-light: #e4e7ed;
+$border-lighter: #ebeef5;
+$border-extra-light: #f2f6fc;
+
+// 背景颜色
+$bg-color: #f0f2f5;
+$bg-white: #ffffff;
+$bg-dark: #304156;
+$bg-darker: #2b2f3a;
+
+// 阴影
+$box-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+$box-shadow-base: 0 2px 8px rgba(0, 0, 0, 0.15);
+$box-shadow-dark: 0 4px 16px rgba(0, 0, 0, 0.2);
+
+// 圆角
+$border-radius-base: 4px;
+$border-radius-small: 2px;
+$border-radius-large: 8px;
+$border-radius-round: 20px;
+
+// 侧边栏
+$sideBarWidth: 210px;
+$menuBg: #304156;
+$menuText: #bfcbd9;
+$menuActiveText: #667eea;
+$menuHover: #263445;
+$subMenuBg: #1f2d3d;
+$subMenuHover: #001528;
+$subMenuActiveText: #f4f4f5;
+
+// 导航栏
+$navbar-height: 50px;
+$navbar-bg: #ffffff;
+
+// 过渡动画
+$transition-base: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+$transition-fade: opacity 0.3s;
+
+// 兼容旧版变量
+$blue: #324157;
+$light-blue: #3A71A8;
+$red: #C03639;
 $pink: #E65D6E;
 $green: #30B08F;
 $tiffany: #4AB7BD;
-$yellow:#FEC171;
+$yellow: #FEC171;
 $panGrey: #30B08F;
-
-// sidebar
-$menuText:#bfcbd9;
-$menuActiveText:#409EFF;
-$subMenuActiveText:#f4f4f5;
-
-$menuBg:#304156;
-$menuHover:#263445;
-
-$subMenuBg:#1f2d3d;
-$subMenuHover:#001528;
-
-$sideBarWidth: 210px;

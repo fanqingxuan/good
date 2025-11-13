@@ -1,8 +1,14 @@
 <template>
   <div class="app-container">
-    <div class="filter-container">
+    <div class="page-header">
+      <div class="header-content">
+        <h2 class="page-title">
+          <i class="el-icon-folder"></i>
+          分类管理
+        </h2>
+        <p class="page-description">管理和维护货品分类信息</p>
+      </div>
       <el-button
-        class="filter-item"
         type="primary"
         icon="el-icon-plus"
         @click="handleCreate"
@@ -18,30 +24,49 @@
       fit
       highlight-current-row
       style="width: 100%;"
+      class="custom-table"
     >
       <el-table-column label="ID" prop="id" align="center" width="80">
         <template slot-scope="{row}">
-          <span>{{ row.id }}</span>
+          <span class="id-badge">{{ row.id }}</span>
         </template>
       </el-table-column>
       <el-table-column label="分类名称" min-width="150px">
         <template slot-scope="{row}">
-          <span>{{ row.name }}</span>
+          <div class="name-cell">
+            <i class="el-icon-folder-opened"></i>
+            <span>{{ row.name }}</span>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="创建时间" width="180px" align="center">
         <template slot-scope="{row}">
-          <span>{{ row.createdAt }}</span>
+          <div class="time-cell">
+            <i class="el-icon-time"></i>
+            <span>{{ row.createdAt }}</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="230" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="200" fixed="right">
         <template slot-scope="{row}">
-          <el-button type="primary" size="mini" @click="handleUpdate(row)">
-            编辑
-          </el-button>
-          <el-button size="mini" type="danger" @click="handleDelete(row)">
-            删除
-          </el-button>
+          <div class="action-buttons">
+            <el-button
+              type="primary"
+              size="small"
+              icon="el-icon-edit"
+              @click="handleUpdate(row)"
+            >
+              编辑
+            </el-button>
+            <el-button
+              size="small"
+              type="danger"
+              icon="el-icon-delete"
+              @click="handleDelete(row)"
+            >
+              删除
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -54,17 +79,25 @@
       @pagination="getList"
     />
 
-    <el-dialog :title="textMap[dialogStatus]" :visible.sync="dialogFormVisible">
+    <el-dialog
+      :title="textMap[dialogStatus]"
+      :visible.sync="dialogFormVisible"
+      width="500px"
+      :close-on-click-modal="false"
+    >
       <el-form
         ref="dataForm"
         :rules="rules"
         :model="temp"
-        label-position="left"
-        label-width="100px"
-        style="width: 400px; margin-left:50px;"
+        label-position="top"
+        class="dialog-form"
       >
         <el-form-item label="分类名称" prop="name">
-          <el-input v-model="temp.name" placeholder="请输入分类名称" />
+          <el-input
+            v-model="temp.name"
+            placeholder="请输入分类名称"
+            prefix-icon="el-icon-folder"
+          />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
@@ -190,3 +223,93 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+@import '@/styles/variables.scss';
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid $border-extra-light;
+
+  .header-content {
+    .page-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: $text-primary;
+      margin: 0 0 8px 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+
+      i {
+        font-size: 26px;
+        color: $primary-color;
+      }
+    }
+
+    .page-description {
+      font-size: 14px;
+      color: $text-secondary;
+      margin: 0;
+    }
+  }
+}
+
+.custom-table {
+  margin-bottom: 20px;
+
+  .id-badge {
+    display: inline-block;
+    padding: 4px 12px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .name-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    i {
+      font-size: 16px;
+      color: $primary-color;
+    }
+
+    span {
+      font-weight: 500;
+    }
+  }
+
+  .time-cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    color: $text-secondary;
+
+    i {
+      font-size: 14px;
+    }
+  }
+
+  .action-buttons {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+  }
+}
+
+.dialog-form {
+  ::v-deep .el-form-item__label {
+    font-weight: 600;
+    color: $text-primary;
+  }
+}
+</style>
