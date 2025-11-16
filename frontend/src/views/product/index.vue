@@ -106,7 +106,14 @@
           <el-input v-model="temp.code" placeholder="请输入产品编号" />
         </el-form-item>
         <el-form-item label="单位" prop="unitId">
-          <el-select v-model="temp.unitId" placeholder="请选择单位" style="width: 100%">
+          <el-select
+            v-model="temp.unitId"
+            placeholder="请选择单位"
+            style="width: 100%"
+            filterable
+            allow-create
+            default-first-option
+          >
             <el-option
               v-for="item in unitOptions"
               :key="item.id"
