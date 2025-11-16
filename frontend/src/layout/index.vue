@@ -48,7 +48,7 @@
         <el-menu-item index="/order/index" class="menu-item-custom">
           <div class="menu-item-content">
             <i class="el-icon-document menu-icon"></i>
-            <span slot="title" class="menu-text">订单管理</span>
+            <span slot="title" class="menu-text">报价单管理</span>
           </div>
         </el-menu-item>
 
@@ -101,7 +101,7 @@ const routeNameMap = {
   '/category/index': '分类管理',
   '/custom-attr/index': '自定义属性',
   '/product/index': '产品管理',
-  '/order/index': '订单管理',
+  '/order/index': '报价单管理',
   '/user/index': '用户管理'
 }
 

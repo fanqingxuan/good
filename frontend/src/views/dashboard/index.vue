@@ -3,7 +3,7 @@
     <div class="welcome-section">
       <div class="welcome-content">
         <h1 class="welcome-title">欢迎使用产品管理系统</h1>
-        <p class="welcome-subtitle">全面管理您的产品、订单和业务数据</p>
+        <p class="welcome-subtitle">全面管理您的产品、报价单和业务数据</p>
       </div>
       <div class="welcome-decoration">
         <i class="el-icon-s-data"></i>
@@ -42,7 +42,7 @@
           </div>
           <div class="stat-content">
             <div class="stat-value">{{ stats.orderCount }}</div>
-            <div class="stat-label">订单总数</div>
+            <div class="stat-label">报价单总数</div>
           </div>
         </div>
       </el-col>
@@ -121,8 +121,8 @@ export default {
           path: '/product/index'
         },
         {
-          title: '订单管理',
-          description: '管理订单信息',
+          title: '报价单管理',
+          description: '管理报价单信息',
           icon: 'el-icon-document',
           color: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
           path: '/order/index'

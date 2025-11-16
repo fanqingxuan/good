@@ -68,7 +68,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Order',
         component: () => import('@/views/order/index'),
-        meta: { title: '订单管理', icon: 'el-icon-document' }
+        meta: { title: '报价单管理', icon: 'el-icon-document' }
       }
     ]
   },

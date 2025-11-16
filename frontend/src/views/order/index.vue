@@ -23,7 +23,7 @@
       </el-select>
       <el-input
         v-model="listQuery.orderNo"
-        placeholder="订单号"
+        placeholder="报价单号"
         style="width: 150px;"
         class="filter-item"
       />
@@ -60,7 +60,7 @@
       style="width: 100%;"
     >
       <el-table-column label="ID" prop="id" align="center" width="80" />
-      <el-table-column label="订单号" min-width="180px">
+      <el-table-column label="报价单号" min-width="180px">
         <template slot-scope="{row}">
           <span class="link-type" @click="handleDetail(row)">{{ row.orderNo }}</span>
         </template>
@@ -130,10 +130,10 @@
       @pagination="getList"
     />
 
-    <!-- 新增/编辑订单对话框 -->
+    <!-- 新增/编辑报价单对话框 -->
     <el-dialog :title="textMap[dialogStatus]" :visible.sync="dialogFormVisible" width="900px">
       <el-form ref="dataForm" :rules="rules" :model="temp" label-width="100px">
-        <!-- 订单基本信息 -->
+        <!-- 报价单基本信息 -->
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="单号">
@@ -162,7 +162,7 @@
         <el-form-item label="备注">
           <el-input v-model="temp.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </el-form-item>
-        <el-form-item label="订单明细">
+        <el-form-item label="报价单明细">
           <el-button type="primary" size="small" icon="el-icon-plus" @click="handleAddItem">添加产品</el-button>
           <div style="max-height: 400px; overflow-y: auto; margin-top: 10px;">
             <el-table :data="temp.items" border style="width: 100%;">
@@ -235,11 +235,11 @@
       </div>
     </el-dialog>
 
-    <!-- 订单详情对话框 -->
-    <el-dialog title="订单详情" :visible.sync="detailDialogVisible" width="800px">
+    <!-- 报价单详情对话框 -->
+    <el-dialog title="报价单详情" :visible.sync="detailDialogVisible" width="800px">
       <div v-if="orderDetail">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="订单号">{{ orderDetail.orderNo }}</el-descriptions-item>
+          <el-descriptions-item label="报价单号">{{ orderDetail.orderNo }}</el-descriptions-item>
           <el-descriptions-item label="状态">
             <el-tag :type="orderDetail.status === 1 ? 'success' : 'info'">
               {{ orderDetail.status === 1 ? '有效' : '已废弃' }}
@@ -251,7 +251,7 @@
           <el-descriptions-item label="备注">{{ orderDetail.remark }}</el-descriptions-item>
         </el-descriptions>
 
-        <h4 style="margin-top: 20px;">订单明细</h4>
+        <h4 style="margin-top: 20px;">报价单明细</h4>
         <el-table :data="orderDetail.items" border style="width: 100%; margin-top: 10px">
           <el-table-column prop="productName" label="产品名称" width="150">
             <template slot-scope="{row}">
@@ -339,8 +339,8 @@ export default {
       dialogFormVisible: false,
       dialogStatus: '',
       textMap: {
-        update: '编辑订单',
-        create: '新增订单'
+        update: '编辑报价单',
+        create: '新增报价单'
       },
       temp: {
         id: undefined,
@@ -509,7 +509,7 @@ export default {
       const productIds = this.temp.items.map(item => item.productId)
       const uniqueIds = new Set(productIds)
       if (productIds.length !== uniqueIds.size) {
-        this.$message.error('订单明细中存在重复的产品，请检查')
+        this.$message.error('报价单明细中存在重复的产品，请检查')
         return false
       }
 
@@ -523,7 +523,7 @@ export default {
             return
           }
 
-          // 验证订单明细
+          // 验证报价单明细
           if (!this.validateOrderItems()) {
             return
           }
@@ -547,7 +547,7 @@ export default {
             return
           }
 
-          // 验证订单明细
+          // 验证报价单明细
           if (!this.validateOrderItems()) {
             return
           }
@@ -579,14 +579,14 @@ export default {
       })
     },
     handleAbandon(row) {
-      this.$confirm('确定要废弃该订单吗？', '提示', {
+      this.$confirm('确定要废弃该报价单吗？', '提示', {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'warning'
       }).then(() => {
         abandonOrder({ id: row.id }).then(() => {
           this.$message({
-            message: '订单已废弃',
+            message: '报价单已废弃',
             type: 'success'
           })
           this.getList()
@@ -602,7 +602,7 @@ export default {
       // 创建一个隐藏的a标签来触发下载
       const link = document.createElement('a')
       link.href = url
-      link.setAttribute('download', `订单明细_${row.orderNo}.xlsx`)
+      link.setAttribute('download', `报价单明细_${row.orderNo}.xlsx`)
 
       // 需要在请求中添加token
       fetch(url, {
@@ -616,7 +616,7 @@ export default {
           const url = window.URL.createObjectURL(blob)
           const a = document.createElement('a')
           a.href = url
-          a.download = `订单明细_${row.orderNo}.xlsx`
+          a.download = `报价单明细_${row.orderNo}.xlsx`
           document.body.appendChild(a)
           a.click()
           window.URL.revokeObjectURL(url)
