@@ -100,25 +100,18 @@ export default {
       loading: false,
       modules: [
         {
-          title: '分类管理',
-          description: '管理产品分类',
-          icon: 'el-icon-folder',
-          color: 'linear-gradient(135deg, #1890ff 0%, #096dd9 100%)',
-          path: '/category/index'
-        },
-        {
-          title: '自定义属性',
-          description: '配置分类属性',
-          icon: 'el-icon-setting',
-          color: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
-          path: '/custom-attr/index'
-        },
-        {
           title: '产品管理',
           description: '管理产品信息',
           icon: 'el-icon-goods',
           color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
           path: '/product/index'
+        },
+        {
+          title: '自定义属性',
+          description: '配置产品属性',
+          icon: 'el-icon-setting',
+          color: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
+          path: '/custom-attr/index'
         },
         {
           title: '报价单管理',

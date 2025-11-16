@@ -259,7 +259,6 @@
             </template>
           </el-table-column>
           <el-table-column prop="productCode" label="产品编号" width="120" />
-          <el-table-column prop="categoryName" label="分类" width="100" />
           <el-table-column prop="spec" label="规格" width="100" />
           <el-table-column prop="quantity" label="数量" width="80" />
           <el-table-column prop="unitPrice" label="单价" width="100">
@@ -279,7 +278,6 @@
           <el-descriptions-item label="产品名称">{{ productDetail.name }}</el-descriptions-item>
           <el-descriptions-item label="产品编号">{{ productDetail.code }}</el-descriptions-item>
           <el-descriptions-item label="首字母">{{ productDetail.pinyin }}</el-descriptions-item>
-          <el-descriptions-item label="分类">{{ productDetail.categoryName }}</el-descriptions-item>
           <el-descriptions-item label="单位">{{ productDetail.unitName }}</el-descriptions-item>
           <el-descriptions-item label="规格">{{ productDetail.spec }}</el-descriptions-item>
           <el-descriptions-item label="含税价格">¥{{ productDetail.taxPrice }}</el-descriptions-item>

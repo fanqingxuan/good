@@ -6,12 +6,11 @@ import (
 
 // 产品列表请求
 type ProductListReq struct {
-	g.Meta   `path:"/product/list" tags:"Product" method:"get" summary:"产品列表"`
-	Page     int    `json:"page" v:"required|min:1" dc:"页码"`
-	Size     int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
-	Keyword  string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
-	Category uint   `json:"category" dc:"分类ID"`
-	Status   int    `json:"status" dc:"状态"`
+	g.Meta  `path:"/product/list" tags:"Product" method:"get" summary:"产品列表"`
+	Page    int    `json:"page" v:"required|min:1" dc:"页码"`
+	Size    int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
+	Keyword string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
+	Status  int    `json:"status" dc:"状态"`
 }
 
 type ProductListRes struct {
@@ -20,22 +19,20 @@ type ProductListRes struct {
 }
 
 type ProductItem struct {
-	Id           uint    `json:"id"`
-	Name         string  `json:"name"`
-	Pinyin       string  `json:"pinyin"`
-	Code         string  `json:"code"`
-	CategoryId   uint    `json:"categoryId"`
-	CategoryName string  `json:"categoryName"`
-	UnitId       uint    `json:"unitId"`
-	UnitName     string  `json:"unitName"`
-	Spec         string  `json:"spec"`
-	Status       int     `json:"status"`
-	TaxPrice     float64 `json:"taxPrice"`
-	TaxRate      float64 `json:"taxRate"`
-	WorkHours    float64 `json:"workHours"`
-	IsSystem     int     `json:"isSystem"`
-	CreatedAt    string  `json:"createdAt"`
-	UpdatedAt    string  `json:"updatedAt"`
+	Id        uint    `json:"id"`
+	Name      string  `json:"name"`
+	Pinyin    string  `json:"pinyin"`
+	Code      string  `json:"code"`
+	UnitId    uint    `json:"unitId"`
+	UnitName  string  `json:"unitName"`
+	Spec      string  `json:"spec"`
+	Status    int     `json:"status"`
+	TaxPrice  float64 `json:"taxPrice"`
+	TaxRate   float64 `json:"taxRate"`
+	WorkHours float64 `json:"workHours"`
+	IsSystem  int     `json:"isSystem"`
+	CreatedAt string  `json:"createdAt"`
+	UpdatedAt string  `json:"updatedAt"`
 }
 
 // 产品详情请求
@@ -61,7 +58,6 @@ type ProductCreateReq struct {
 	g.Meta      `path:"/product/create" tags:"Product" method:"post" summary:"创建产品"`
 	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
 	Code        string                       `json:"code" dc:"产品编号"`
-	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
 	UnitId      uint                         `json:"unitId" dc:"单位ID"`
 	Spec        string                       `json:"spec" dc:"规格"`
 	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`
@@ -86,7 +82,6 @@ type ProductUpdateReq struct {
 	Id          uint                         `json:"id" v:"required" dc:"产品ID"`
 	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
 	Code        string                       `json:"code" dc:"产品编号"`
-	CategoryId  uint                         `json:"categoryId" v:"required" dc:"分类ID"`
 	UnitId      uint                         `json:"unitId" dc:"单位ID"`
 	Spec        string                       `json:"spec" dc:"规格"`
 	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`

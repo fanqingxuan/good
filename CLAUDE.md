@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a **产品管理系统** (Product Management System) built with GoFrame backend and Vue Element Admin frontend. The system manages products, categories, orders, and users with complete CRUD operations.
+This is a **产品管理系统** (Product Management System) built with GoFrame backend and Vue Element Admin frontend. The system manages products, quotations, custom attributes, and users with complete CRUD operations.
 
 **Module name**: `good` (defined in go.mod, but code references show `demo` - there's a mismatch)
 **Go version**: 1.23.0
@@ -14,13 +14,12 @@ This is a **产品管理系统** (Product Management System) built with GoFrame 
 ### Business Modules
 
 1. **基础档案 (Master Data)**
-   - Category Management (分类管理): CRUD with usage validation
    - Product Management (产品管理): CRUD with pinyin search, custom attributes
    - Unit Management (单位管理): Simple unit dictionary
-   - Custom Attributes (自定义属性): Dynamic fields per category
+   - Custom Attributes (自定义属性): Dynamic fields for products
 
 2. **流程使用 (Operations)**
-   - Order Management (报价单管理): Create/update/abandon orders with auto-generated order numbers (CK+timestamp+sequence)
+   - Quotation Management (报价单管理): Create/update/abandon quotations with auto-generated order numbers (CK+timestamp+sequence)
 
 3. **User Management (用户管理)**
    - User authentication and CRUD operations
@@ -69,13 +68,12 @@ make deploy         # Deploy to kubectl environment using kustomize
 
 ### Database Tables
 
-- **category**: Product categories
 - **product**: Products with pinyin for fuzzy search
 - **unit**: Measurement units
-- **category_custom_attr**: Dynamic attributes per category
+- **custom_attr**: Dynamic attributes for products (not tied to categories)
 - **product_custom_attr_value**: Attribute values for products
 - **order**: Quotations (报价单) with auto-generated order numbers (CK+YYYYMMDDHHmmss+nnn)
-- **order_item**: Quotation line items with product snapshots
+- **order_item**: Quotation line items with product snapshots (no category information)
 - **user**: User accounts with MD5 password hashing
 
 ### Request Flow
@@ -87,13 +85,6 @@ make deploy         # Deploy to kubectl environment using kustomize
 ### API Structure
 
 All APIs follow RESTful conventions under `/api/v1/`:
-
-**Category APIs**
-- GET `/api/v1/category/list` - List categories with pagination
-- GET `/api/v1/category/detail` - Get category details
-- POST `/api/v1/category/create` - Create category
-- POST `/api/v1/category/update` - Update category
-- POST `/api/v1/category/delete` - Delete (validates no products using it)
 
 **Product APIs**
 - GET `/api/v1/product/list` - List with fuzzy search (name/pinyin/code)
@@ -109,7 +100,7 @@ All APIs follow RESTful conventions under `/api/v1/`:
 - POST `/api/v1/unit/delete` - Delete unit
 
 **Custom Attribute APIs**
-- GET `/api/v1/custom-attr/list` - List attributes by category
+- GET `/api/v1/custom-attr/list` - List all custom attributes
 - POST `/api/v1/custom-attr/create` - Create attribute
 - POST `/api/v1/custom-attr/update` - Update attribute
 - POST `/api/v1/custom-attr/delete` - Delete attribute
@@ -177,18 +168,21 @@ When adding new endpoints:
 - Search query: `name LIKE ? OR pinyin LIKE ? OR code LIKE ?`
 
 **Quotation Number Generation (报价单号生成)**
-- Format: `CF` + `YYYYMMDD` + `0001` (4-digit sequence)
-- Example: `CF202501031234`
-- Auto-increment within same day using transaction lock
+- Format: `CK` + `YYYYMMDDHHmmss` + `001` (3-digit sequence)
+- Example: `CK20250103120543001`
+- Auto-increment within same timestamp using transaction lock
 
-**Category Delete Validation**
-- Checks if any products reference the category before deletion
-- Returns error with count if products exist
+**Quotation Export**
+- Export quotation details to Excel
+- Includes both taxed and untaxed prices/amounts
+- Untaxed price calculation: `untaxedPrice = taxedPrice / (1 + taxRate)`
+- Column order: Product Name, Code, Spec, Untaxed Unit Price, Untaxed Amount, Taxed Unit Price, Tax Rate(%), Quantity, Work Hours(h), Taxed Amount
 
 **Custom Attributes**
-- Dynamic fields defined per category
+- Dynamic fields for products (not tied to categories)
 - Attribute types: text, textarea, radio, select, date, time, datetime, number
 - Values stored in `product_custom_attr_value` linked to products
+- Load custom attributes on-demand in product form
 
 **Soft Deletes**
 - All entities use `status` field (0=deleted, 1=active)

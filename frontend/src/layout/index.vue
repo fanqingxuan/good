@@ -24,10 +24,10 @@
           </div>
         </el-menu-item>
 
-        <el-menu-item index="/category/index" class="menu-item-custom">
+        <el-menu-item index="/product/index" class="menu-item-custom">
           <div class="menu-item-content">
-            <i class="el-icon-folder menu-icon"></i>
-            <span slot="title" class="menu-text">分类管理</span>
+            <i class="el-icon-goods menu-icon"></i>
+            <span slot="title" class="menu-text">产品管理</span>
           </div>
         </el-menu-item>
 
@@ -35,13 +35,6 @@
           <div class="menu-item-content">
             <i class="el-icon-setting menu-icon"></i>
             <span slot="title" class="menu-text">自定义属性</span>
-          </div>
-        </el-menu-item>
-
-        <el-menu-item index="/product/index" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-goods menu-icon"></i>
-            <span slot="title" class="menu-text">产品管理</span>
           </div>
         </el-menu-item>
 
@@ -98,9 +91,8 @@ import AppMain from './components/AppMain'
 
 const routeNameMap = {
   '/dashboard': '首页',
-  '/category/index': '分类管理',
-  '/custom-attr/index': '自定义属性',
   '/product/index': '产品管理',
+  '/custom-attr/index': '自定义属性',
   '/order/index': '报价单管理',
   '/user/index': '用户管理'
 }

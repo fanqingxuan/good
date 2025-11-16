@@ -25,18 +25,6 @@ export const constantRoutes = [
     ]
   },
   {
-    path: '/category',
-    component: Layout,
-    children: [
-      {
-        path: 'index',
-        name: 'Category',
-        component: () => import('@/views/category/index'),
-        meta: { title: '分类管理', icon: 'el-icon-folder' }
-      }
-    ]
-  },
-  {
     path: '/product',
     component: Layout,
     children: [

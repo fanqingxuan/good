@@ -20,17 +20,13 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 
 	// 构建查询
 	model := g.DB().Model("product p").
-		LeftJoin("category c", "p.category_id = c.id").
 		LeftJoin("unit u", "p.unit_id = u.id").
-		Fields("p.*, c.name as category_name, u.name as unit_name")
+		Fields("p.*, u.name as unit_name")
 
 	// 添加搜索条件
 	if req.Keyword != "" {
 		keyword := "%" + req.Keyword + "%"
 		model = model.Where("p.name LIKE ? OR p.pinyin LIKE ? OR p.code LIKE ?", keyword, keyword, keyword)
-	}
-	if req.Category > 0 {
-		model = model.Where("p.category_id", req.Category)
 	}
 	if req.Status > 0 {
 		model = model.Where("p.status", req.Status)
@@ -44,8 +40,6 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 		Name         string  `json:"name"`
 		Pinyin       string  `json:"pinyin"`
 		Code         string  `json:"code"`
-		CategoryId   uint    `json:"category_id"`
-		CategoryName string  `json:"category_name"`
 		UnitId       uint    `json:"unit_id"`
 		UnitName     string  `json:"unit_name"`
 		Spec         string  `json:"spec"`
@@ -71,9 +65,6 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 		keyword := "%" + req.Keyword + "%"
 		countModel = countModel.Where("p.name LIKE ? OR p.pinyin LIKE ? OR p.code LIKE ?", keyword, keyword, keyword)
 	}
-	if req.Category > 0 {
-		countModel = countModel.Where("p.category_id", req.Category)
-	}
 	if req.Status > 0 {
 		countModel = countModel.Where("p.status", req.Status)
 	} else {
@@ -93,8 +84,6 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 			Name:         prod.Name,
 			Pinyin:       prod.Pinyin,
 			Code:         prod.Code,
-			CategoryId:   prod.CategoryId,
-			CategoryName: prod.CategoryName,
 			UnitId:       prod.UnitId,
 			UnitName:     prod.UnitName,
 			Spec:         prod.Spec,
@@ -121,8 +110,6 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 		Name         string  `json:"name"`
 		Pinyin       string  `json:"pinyin"`
 		Code         string  `json:"code"`
-		CategoryId   uint    `json:"category_id"`
-		CategoryName string  `json:"category_name"`
 		UnitId       uint    `json:"unit_id"`
 		UnitName     string  `json:"unit_name"`
 		Spec         string  `json:"spec"`
@@ -136,9 +123,8 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 	}
 
 	err = g.DB().Model("product p").
-		LeftJoin("category c", "p.category_id = c.id").
 		LeftJoin("unit u", "p.unit_id = u.id").
-		Fields("p.*, c.name as category_name, u.name as unit_name").
+		Fields("p.*, u.name as unit_name").
 		Where("p.id", req.Id).
 		Where("p.status", 1).
 		Scan(&product)
@@ -155,8 +141,6 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 		Name:         product.Name,
 		Pinyin:       product.Pinyin,
 		Code:         product.Code,
-		CategoryId:   product.CategoryId,
-		CategoryName: product.CategoryName,
 		UnitId:       product.UnitId,
 		UnitName:     product.UnitName,
 		Spec:         product.Spec,
@@ -225,7 +209,6 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 			"name":        req.Name,
 			"pinyin":      pinyinStr,
 			"code":        req.Code,
-			"category_id": req.CategoryId,
 			"unit_id":     req.UnitId,
 			"spec":        req.Spec,
 			"tax_price":   req.TaxPrice,
@@ -297,7 +280,6 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 				"name":        req.Name,
 				"pinyin":      pinyinStr,
 				"code":        req.Code,
-				"category_id": req.CategoryId,
 				"unit_id":     req.UnitId,
 				"spec":        req.Spec,
 				"tax_price":   req.TaxPrice,

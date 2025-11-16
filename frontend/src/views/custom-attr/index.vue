@@ -1,32 +1,8 @@
 <template>
   <div class="app-container">
     <div class="filter-container">
-      <el-select
-        v-model="listQuery.categoryId"
-        placeholder="选择分类"
-        style="width: 200px;"
-        class="filter-item"
-        @change="handleFilter"
-      >
-        <el-option label="全部分类" :value="undefined" />
-        <el-option
-          v-for="item in categoryOptions"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
       <el-button
         class="filter-item"
-        type="primary"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        搜索
-      </el-button>
-      <el-button
-        class="filter-item"
-        style="margin-left: 10px;"
         type="primary"
         icon="el-icon-plus"
         @click="handleCreate"
@@ -44,11 +20,6 @@
       style="width: 100%;"
     >
       <el-table-column label="ID" prop="id" align="center" width="80" />
-      <el-table-column label="所属分类" min-width="120px">
-        <template slot-scope="{row}">
-          <span>{{ row.categoryName }}</span>
-        </template>
-      </el-table-column>
       <el-table-column label="属性名称" min-width="150px">
         <template slot-scope="{row}">
           <span>{{ row.attrName }}</span>
@@ -111,16 +82,6 @@
         label-position="left"
         label-width="100px"
       >
-        <el-form-item label="所属分类" prop="categoryId">
-          <el-select v-model="temp.categoryId" placeholder="请选择分类" style="width: 100%">
-            <el-option
-              v-for="item in categoryOptions"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
         <el-form-item label="属性名称" prop="attrName">
           <el-input v-model="temp.attrName" placeholder="请输入属性名称" />
         </el-form-item>
@@ -168,7 +129,6 @@
 
 <script>
 import { getCustomAttrList, createCustomAttr, updateCustomAttr, deleteCustomAttr } from '@/api/custom-attr'
-import { getCategoryList } from '@/api/category'
 import Pagination from '@/components/Pagination'
 
 export default {
@@ -181,13 +141,10 @@ export default {
       listLoading: true,
       listQuery: {
         page: 1,
-        size: 20,
-        categoryId: undefined
+        size: 20
       },
-      categoryOptions: [],
       temp: {
         id: undefined,
-        categoryId: undefined,
         attrName: '',
         attrType: 'text',
         isRequired: 0,
@@ -202,7 +159,6 @@ export default {
         create: '新增属性'
       },
       rules: {
-        categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
         attrName: [{ required: true, message: '属性名称必填', trigger: 'blur' }],
         attrType: [{ required: true, message: '请选择属性类型', trigger: 'change' }]
       },
@@ -220,7 +176,6 @@ export default {
   },
   created() {
     this.getList()
-    this.getCategoryOptions()
   },
   methods: {
     getList() {
@@ -231,11 +186,6 @@ export default {
         this.listLoading = false
       })
     },
-    getCategoryOptions() {
-      getCategoryList({ page: 1, size: 100 }).then(response => {
-        this.categoryOptions = response.list
-      })
-    },
     handleFilter() {
       this.listQuery.page = 1
       this.getList()
@@ -243,7 +193,6 @@ export default {
     resetTemp() {
       this.temp = {
         id: undefined,
-        categoryId: undefined,
         attrName: '',
         attrType: 'text',
         isRequired: 0,

@@ -4,12 +4,11 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 )
 
-// 分类自定义属性列表请求
+// 自定义属性列表请求
 type CustomAttrListReq struct {
-	g.Meta     `path:"/custom-attr/list" tags:"CustomAttr" method:"get" summary:"自定义属性列表"`
-	Page       int  `json:"page" v:"required|min:1" dc:"页码"`
-	Size       int  `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
-	CategoryId uint `json:"categoryId" dc:"分类ID(可选)"`
+	g.Meta `path:"/custom-attr/list" tags:"CustomAttr" method:"get" summary:"自定义属性列表"`
+	Page   int `json:"page" v:"required|min:1" dc:"页码"`
+	Size   int `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
 }
 
 type CustomAttrListRes struct {
@@ -19,8 +18,6 @@ type CustomAttrListRes struct {
 
 type CustomAttrItem struct {
 	Id           uint   `json:"id"`
-	CategoryId   uint   `json:"categoryId"`
-	CategoryName string `json:"categoryName"`
 	AttrName     string `json:"attrName"`
 	AttrType     string `json:"attrType"`
 	IsRequired   int    `json:"isRequired"`
@@ -35,7 +32,6 @@ type CustomAttrItem struct {
 // 创建自定义属性请求
 type CustomAttrCreateReq struct {
 	g.Meta       `path:"/custom-attr/create" tags:"CustomAttr" method:"post" summary:"创建自定义属性"`
-	CategoryId   uint   `json:"categoryId" v:"required" dc:"分类ID"`
 	AttrName     string `json:"attrName" v:"required|length:1,100" dc:"属性名称"`
 	AttrType     string `json:"attrType" v:"required|in:text,textarea,radio,select,date,time,datetime,number" dc:"属性类型"`
 	IsRequired   int    `json:"isRequired" dc:"是否必填"`

@@ -8,20 +8,6 @@
         class="filter-item"
         @keyup.enter.native="handleFilter"
       />
-      <el-select
-        v-model="listQuery.category"
-        placeholder="选择分类"
-        clearable
-        style="width: 150px"
-        class="filter-item"
-      >
-        <el-option
-          v-for="item in categoryOptions"
-          :key="item.id"
-          :label="item.name"
-          :value="item.id"
-        />
-      </el-select>
       <el-button
         class="filter-item"
         type="primary"
@@ -63,11 +49,6 @@
       <el-table-column label="产品编号" width="120px">
         <template slot-scope="{row}">
           <span>{{ row.code }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="分类" width="120px">
-        <template slot-scope="{row}">
-          <span>{{ row.categoryName }}</span>
         </template>
       </el-table-column>
       <el-table-column label="单位" width="80px">
@@ -118,16 +99,6 @@
         label-position="left"
         label-width="120px"
       >
-        <el-form-item label="产品分类" prop="categoryId">
-          <el-select v-model="temp.categoryId" placeholder="请选择分类" style="width: 100%" @change="handleCategoryChange">
-            <el-option
-              v-for="item in categoryOptions"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
         <el-form-item label="产品名称" prop="name">
           <el-input v-model="temp.name" placeholder="请输入产品名称" />
         </el-form-item>
@@ -157,7 +128,8 @@
           <el-input-number v-model="temp.workHours" :precision="2" :step="0.1" :min="0" />
         </el-form-item>
 
-        <!-- 动态自定义属性 -->
+        <!-- 自定义属性 -->
+        <el-button type="text" @click="loadCustomAttrs" style="margin-top: 10px;">加载自定义属性</el-button>
         <div v-if="customAttrs.length > 0" style="border-top: 1px solid #eee; padding-top: 20px; margin-top: 10px;">
           <h4 style="margin-bottom: 15px; color: #606266;">自定义属性</h4>
           <el-form-item
@@ -257,7 +229,6 @@
 
 <script>
 import { getProductList, createProduct, updateProduct, deleteProduct, getProductDetail } from '@/api/product'
-import { getCategoryList } from '@/api/category'
 import { getCustomAttrList } from '@/api/custom-attr'
 import { getUnitList } from '@/api/unit'
 import Pagination from '@/components/Pagination'
@@ -273,10 +244,8 @@ export default {
       listQuery: {
         page: 1,
         size: 20,
-        keyword: '',
-        category: undefined
+        keyword: ''
       },
-      categoryOptions: [],
       unitOptions: [],
       customAttrs: [],
       customAttrValues: {},
@@ -284,7 +253,6 @@ export default {
         id: undefined,
         name: '',
         code: '',
-        categoryId: undefined,
         unitId: undefined,
         spec: '',
         taxPrice: 0,
@@ -300,14 +268,12 @@ export default {
       },
       rules: {
         name: [{ required: true, message: '产品名称必填', trigger: 'blur' }],
-        categoryId: [{ required: true, message: '请选择分类', trigger: 'change' }],
         unitId: [{ required: true, message: '请选择单位', trigger: 'change' }]
       }
     }
   },
   created() {
     this.getList()
-    this.getCategoryOptions()
     this.getUnitOptions()
   },
   methods: {
@@ -317,11 +283,6 @@ export default {
         this.list = response.list
         this.total = response.total
         this.listLoading = false
-      })
-    },
-    getCategoryOptions() {
-      getCategoryList({ page: 1, size: 100 }).then(response => {
-        this.categoryOptions = response.list
       })
     },
     getUnitOptions() {
@@ -338,7 +299,6 @@ export default {
         id: undefined,
         name: '',
         code: '',
-        categoryId: undefined,
         unitId: undefined,
         spec: '',
         taxPrice: 0,
@@ -349,26 +309,21 @@ export default {
       this.customAttrs = []
       this.customAttrValues = {}
     },
-    async handleCategoryChange(categoryId) {
-      if (categoryId) {
-        // 加载该分类的自定义属性
-        try {
-          const response = await getCustomAttrList({ page: 1, size: 100, categoryId: categoryId })
-          this.customAttrs = response.list || []
-          // 清空之前的自定义属性值
-          this.customAttrValues = {}
-          // 设置默认值
-          this.customAttrs.forEach(attr => {
-            if (attr.defaultValue) {
-              this.$set(this.customAttrValues, attr.id, attr.defaultValue)
-            }
-          })
-        } catch (error) {
-          console.error('加载自定义属性失败:', error)
-        }
-      } else {
-        this.customAttrs = []
+    async loadCustomAttrs() {
+      // 加载所有自定义属性
+      try {
+        const response = await getCustomAttrList({ page: 1, size: 100 })
+        this.customAttrs = response.list || []
+        // 清空之前的自定义属性值
         this.customAttrValues = {}
+        // 设置默认值
+        this.customAttrs.forEach(attr => {
+          if (attr.defaultValue) {
+            this.$set(this.customAttrValues, attr.id, attr.defaultValue)
+          }
+        })
+      } catch (error) {
+        console.error('加载自定义属性失败:', error)
       }
     },
     parseOptions(options) {
@@ -419,18 +374,16 @@ export default {
         const response = await getProductDetail({ id: row.id })
         this.temp = Object.assign({}, response)
 
-        // 加载该分类的自定义属性定义
-        if (this.temp.categoryId) {
-          const attrResponse = await getCustomAttrList({ page: 1, size: 100, categoryId: this.temp.categoryId })
-          this.customAttrs = attrResponse.list || []
+        // 加载所有自定义属性定义
+        const attrResponse = await getCustomAttrList({ page: 1, size: 100 })
+        this.customAttrs = attrResponse.list || []
 
-          // 填充自定义属性值
-          this.customAttrValues = {}
-          if (response.customAttrs && response.customAttrs.length > 0) {
-            response.customAttrs.forEach(attr => {
-              this.$set(this.customAttrValues, attr.attrId, attr.attrValue)
-            })
-          }
+        // 填充自定义属性值
+        this.customAttrValues = {}
+        if (response.customAttrs && response.customAttrs.length > 0) {
+          response.customAttrs.forEach(attr => {
+            this.$set(this.customAttrValues, attr.attrId, attr.attrValue)
+          })
         }
       } catch (error) {
         console.error('加载产品详情失败:', error)

@@ -255,7 +255,6 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		ProductName    string  `json:"product_name"`
 		ProductCode    string  `json:"product_code"`
 		Pinyin         string  `json:"pinyin"`
-		CategoryName   string  `json:"category_name"`
 		Spec           string  `json:"spec"`
 		UnitPrice      float64 `json:"unit_price"`
 		TaxRate        float64 `json:"tax_rate"`
@@ -284,7 +283,6 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 			ProductName:    item.ProductName,
 			ProductCode:    item.ProductCode,
 			Pinyin:         item.Pinyin,
-			CategoryName:   item.CategoryName,
 			Spec:           item.Spec,
 			UnitPrice:      item.UnitPrice,
 			TaxRate:        item.TaxRate,
@@ -343,21 +341,18 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 		for _, item := range req.Items {
 			// 查询产品信息
 			var product struct {
-				Id           uint    `json:"id"`
-				Name         string  `json:"name"`
-				Code         string  `json:"code"`
-				Pinyin       string  `json:"pinyin"`
-				CategoryId   uint    `json:"category_id"`
-				CategoryName string  `json:"category_name"`
-				Spec         string  `json:"spec"`
-				TaxPrice     float64 `json:"tax_price"`
-				TaxRate      float64 `json:"tax_rate"`
-				WorkHours    float64 `json:"work_hours"`
+				Id        uint    `json:"id"`
+				Name      string  `json:"name"`
+				Code      string  `json:"code"`
+				Pinyin    string  `json:"pinyin"`
+				Spec      string  `json:"spec"`
+				TaxPrice  float64 `json:"tax_price"`
+				TaxRate   float64 `json:"tax_rate"`
+				WorkHours float64 `json:"work_hours"`
 			}
 
 			err = tx.Model("product p").
-				LeftJoin("category c", "p.category_id = c.id").
-				Fields("p.*, c.name as category_name").
+				Fields("p.*").
 				Where("p.id", item.ProductId).
 				Where("p.status", 1).
 				Scan(&product)
@@ -379,7 +374,6 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 				"product_name":     product.Name,
 				"product_code":     product.Code,
 				"pinyin":           product.Pinyin,
-				"category_name":    product.CategoryName,
 				"spec":             product.Spec,
 				"unit_price":       product.TaxPrice,
 				"tax_rate":         product.TaxRate,
@@ -453,21 +447,18 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		for _, item := range req.Items {
 			// 查询产品信息
 			var product struct {
-				Id           uint    `json:"id"`
-				Name         string  `json:"name"`
-				Code         string  `json:"code"`
-				Pinyin       string  `json:"pinyin"`
-				CategoryId   uint    `json:"category_id"`
-				CategoryName string  `json:"category_name"`
-				Spec         string  `json:"spec"`
-				TaxPrice     float64 `json:"tax_price"`
-				TaxRate      float64 `json:"tax_rate"`
-				WorkHours    float64 `json:"work_hours"`
+				Id        uint    `json:"id"`
+				Name      string  `json:"name"`
+				Code      string  `json:"code"`
+				Pinyin    string  `json:"pinyin"`
+				Spec      string  `json:"spec"`
+				TaxPrice  float64 `json:"tax_price"`
+				TaxRate   float64 `json:"tax_rate"`
+				WorkHours float64 `json:"work_hours"`
 			}
 
 			err = tx.Model("product p").
-				LeftJoin("category c", "p.category_id = c.id").
-				Fields("p.*, c.name as category_name").
+				Fields("p.*").
 				Where("p.id", item.ProductId).
 				Where("p.status", 1).
 				Scan(&product)
@@ -489,7 +480,6 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 				"product_name":     product.Name,
 				"product_code":     product.Code,
 				"pinyin":           product.Pinyin,
-				"category_name":    product.CategoryName,
 				"spec":             product.Spec,
 				"unit_price":       product.TaxPrice,
 				"tax_rate":         product.TaxRate,
@@ -580,7 +570,6 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	var items []struct {
 		ProductName    string  `json:"product_name"`
 		ProductCode    string  `json:"product_code"`
-		CategoryName   string  `json:"category_name"`
 		Spec           string  `json:"spec"`
 		UnitPrice      float64 `json:"unit_price"`
 		TaxRate        float64 `json:"tax_rate"`
@@ -660,8 +649,8 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	exportTime := time.Now().Format("2006-01-02 15:04:05")
 	titleText := fmt.Sprintf("报价单号：%s    导出时间：%s", order.OrderNo, exportTime)
 	f.SetCellValue(sheetName, "A1", titleText)
-	f.MergeCell(sheetName, "A1", "K1")
-	f.SetCellStyle(sheetName, "A1", "K1", headerStyle)
+	f.MergeCell(sheetName, "A1", "J1")
+	f.SetCellStyle(sheetName, "A1", "J1", headerStyle)
 	f.SetRowHeight(sheetName, 1, 25)
 
 	// 写入报价单基本信息（第2-3行）
@@ -671,10 +660,10 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	f.SetCellValue(sheetName, "E2", order.CreatedAt)
 	f.SetCellValue(sheetName, "A3", "备注：")
 	f.SetCellValue(sheetName, "B3", order.Remark)
-	f.MergeCell(sheetName, "B3", "K3")
+	f.MergeCell(sheetName, "B3", "J3")
 
 	// 写入表头（第5行）
-	headers := []string{"产品名称", "产品编号", "分类", "规格", "未税单价", "未税金额", "含税单价", "税率(%)", "数量", "工时(h)", "含税金额"}
+	headers := []string{"产品名称", "产品编号", "规格", "未税单价", "未税金额", "含税单价", "税率(%)", "数量", "工时(h)", "含税金额"}
 	for i, header := range headers {
 		cell, _ := excelize.CoordinatesToCellName(i+1, 5)
 		f.SetCellValue(sheetName, cell, header)
@@ -708,18 +697,17 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), item.ProductName)
 		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), item.ProductCode)
-		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), item.CategoryName)
-		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), item.Spec)
-		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", untaxedUnitPrice)) // 未税单价
-		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), fmt.Sprintf("%.2f", untaxedAmount))    // 未税金额
-		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.UnitPrice)             // 含税单价
-		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.TaxRate*100)           // 税率(%)
-		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), item.Quantity)              // 数量
-		f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), item.WorkHoursTotal)        // 工时
-		f.SetCellValue(sheetName, fmt.Sprintf("K%d", row), fmt.Sprintf("%.2f", amount))// 含税金额
+		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), item.Spec)
+		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), fmt.Sprintf("%.2f", untaxedUnitPrice)) // 未税单价
+		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", untaxedAmount))    // 未税金额
+		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), item.UnitPrice)             // 含税单价
+		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.TaxRate*100)           // 税率(%)
+		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.Quantity)              // 数量
+		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), item.WorkHoursTotal)        // 工时
+		f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", amount))// 含税金额
 
 		// 设置数据样式
-		for col := 1; col <= 11; col++ {
+		for col := 1; col <= 10; col++ {
 			cell, _ := excelize.CoordinatesToCellName(col, row)
 			f.SetCellStyle(sheetName, cell, cell, dataStyle)
 		}
@@ -728,23 +716,22 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 	// 写入合计行
 	f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), "合计")
-	f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), fmt.Sprintf("%.2f", totalUntaxedAmount)) // 未税总金额
-	f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", totalWorkHours))     // 总工时
-	f.SetCellValue(sheetName, fmt.Sprintf("K%d", row), fmt.Sprintf("%.2f", totalAmount))        // 含税总金额
-	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("K%d", row), titleStyle)
+	f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", totalUntaxedAmount)) // 未税总金额
+	f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", totalWorkHours))     // 总工时
+	f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", totalAmount))        // 含税总金额
+	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("J%d", row), titleStyle)
 
 	// 设置列宽
 	f.SetColWidth(sheetName, "A", "A", 20)  // 产品名称
 	f.SetColWidth(sheetName, "B", "B", 15)  // 产品编号
-	f.SetColWidth(sheetName, "C", "C", 15)  // 分类
-	f.SetColWidth(sheetName, "D", "D", 20)  // 规格
-	f.SetColWidth(sheetName, "E", "E", 12)  // 未税单价
-	f.SetColWidth(sheetName, "F", "F", 12)  // 未税金额
-	f.SetColWidth(sheetName, "G", "G", 12)  // 含税单价
-	f.SetColWidth(sheetName, "H", "H", 12)  // 税率(%)
-	f.SetColWidth(sheetName, "I", "I", 10)  // 数量
-	f.SetColWidth(sheetName, "J", "J", 12)  // 工时(h)
-	f.SetColWidth(sheetName, "K", "K", 12)  // 含税金额
+	f.SetColWidth(sheetName, "C", "C", 20)  // 规格
+	f.SetColWidth(sheetName, "D", "D", 12)  // 未税单价
+	f.SetColWidth(sheetName, "E", "E", 12)  // 未税金额
+	f.SetColWidth(sheetName, "F", "F", 12)  // 含税单价
+	f.SetColWidth(sheetName, "G", "G", 12)  // 税率(%)
+	f.SetColWidth(sheetName, "H", "H", 10)  // 数量
+	f.SetColWidth(sheetName, "I", "I", 12)  // 工时(h)
+	f.SetColWidth(sheetName, "J", "J", 12)  // 含税金额
 
 	// 获取HTTP请求对象
 	r := ghttp.RequestFromCtx(ctx)

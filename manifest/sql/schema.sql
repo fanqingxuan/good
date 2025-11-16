@@ -1,16 +1,5 @@
 -- 产品管理系统数据库表结构
 
--- 分类表
-CREATE TABLE IF NOT EXISTS `category` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '分类ID',
-  `name` varchar(100) NOT NULL COMMENT '分类名称',
-  `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已删除，1有效',
-  `created_at` datetime DEFAULT NULL COMMENT '创建时间',
-  `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`),
-  KEY `idx_status` (`status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类表';
-
 -- 单位表
 CREATE TABLE IF NOT EXISTS `unit` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '单位ID',
@@ -27,7 +16,6 @@ CREATE TABLE IF NOT EXISTS `product` (
   `name` varchar(200) NOT NULL COMMENT '产品名称',
   `pinyin` varchar(200) NOT NULL COMMENT '产品首字母',
   `code` varchar(100) DEFAULT NULL COMMENT '产品编号',
-  `category_id` bigint unsigned NOT NULL COMMENT '产品分类ID',
   `unit_id` bigint unsigned DEFAULT NULL COMMENT '单位ID',
   `spec` varchar(200) DEFAULT NULL COMMENT '规格',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已删除，1有效',
@@ -38,16 +26,14 @@ CREATE TABLE IF NOT EXISTS `product` (
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
-  KEY `idx_category_id` (`category_id`),
   KEY `idx_unit_id` (`unit_id`),
   KEY `idx_status` (`status`),
   KEY `idx_search` (`name`, `pinyin`, `code`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='产品表';
 
--- 分类自定义属性表
-CREATE TABLE IF NOT EXISTS `category_custom_attr` (
+-- 自定义属性表
+CREATE TABLE IF NOT EXISTS `custom_attr` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '属性ID',
-  `category_id` bigint unsigned NOT NULL COMMENT '分类ID',
   `attr_name` varchar(100) NOT NULL COMMENT '属性名称',
   `attr_type` varchar(50) NOT NULL COMMENT '属性类型：text,textarea,radio,select,date,time,datetime,number',
   `is_required` tinyint NOT NULL DEFAULT 0 COMMENT '是否必填：0否，1是',
@@ -57,9 +43,8 @@ CREATE TABLE IF NOT EXISTS `category_custom_attr` (
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已删除，1有效',
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
-  PRIMARY KEY (`id`),
-  KEY `idx_category_id` (`category_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='分类自定义属性表';
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='自定义属性表';
 
 -- 产品自定义属性值表
 CREATE TABLE IF NOT EXISTS `product_custom_attr_value` (
@@ -99,7 +84,6 @@ CREATE TABLE IF NOT EXISTS `order_item` (
   `product_name` varchar(200) NOT NULL COMMENT '产品名称',
   `product_code` varchar(100) DEFAULT NULL COMMENT '产品编码',
   `pinyin` varchar(200) DEFAULT NULL COMMENT '首字母',
-  `category_name` varchar(100) DEFAULT NULL COMMENT '产品分类',
   `spec` varchar(200) DEFAULT NULL COMMENT '规格',
   `unit_price` decimal(10,2) DEFAULT NULL COMMENT '单价',
   `tax_rate` decimal(5,2) DEFAULT NULL COMMENT '税点',
