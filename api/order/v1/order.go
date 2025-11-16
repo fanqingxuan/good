@@ -4,9 +4,9 @@ import (
 	"github.com/gogf/gf/v2/frame/g"
 )
 
-// 订单列表请求
+// 报价单列表请求
 type OrderListReq struct {
-	g.Meta      `path:"/order/list" tags:"Order" method:"get" summary:"订单列表"`
+	g.Meta      `path:"/order/list" tags:"Order" method:"get" summary:"报价单列表"`
 	Page        int    `json:"page" v:"required|min:1" dc:"页码"`
 	Size        int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
 	OrderNo     string `json:"orderNo" dc:"单号"`
@@ -37,10 +37,10 @@ type OrderItem struct {
 	TotalAmount     float64 `json:"totalAmount"`
 }
 
-// 订单详情请求
+// 报价单详情请求
 type OrderDetailReq struct {
-	g.Meta `path:"/order/detail" tags:"Order" method:"get" summary:"订单详情"`
-	Id     uint `json:"id" v:"required" dc:"订单ID"`
+	g.Meta `path:"/order/detail" tags:"Order" method:"get" summary:"报价单详情"`
+	Id     uint `json:"id" v:"required" dc:"报价单ID"`
 }
 
 type OrderDetailRes struct {
@@ -63,11 +63,11 @@ type OrderItemDetail struct {
 	WorkHoursTotal float64 `json:"workHoursTotal"`
 }
 
-// 创建订单请求
+// 创建报价单请求
 type OrderCreateReq struct {
-	g.Meta `path:"/order/create" tags:"Order" method:"post" summary:"创建订单"`
+	g.Meta `path:"/order/create" tags:"Order" method:"post" summary:"创建报价单"`
 	Remark string               `json:"remark" dc:"备注"`
-	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"订单项"`
+	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
 }
 
 type OrderItemCreateReq struct {
@@ -80,30 +80,30 @@ type OrderCreateRes struct {
 	OrderNo string `json:"orderNo"`
 }
 
-// 更新订单请求
+// 更新报价单请求
 type OrderUpdateReq struct {
-	g.Meta `path:"/order/update" tags:"Order" method:"post" summary:"更新订单"`
-	Id     uint                 `json:"id" v:"required" dc:"订单ID"`
+	g.Meta `path:"/order/update" tags:"Order" method:"post" summary:"更新报价单"`
+	Id     uint                 `json:"id" v:"required" dc:"报价单ID"`
 	Remark string               `json:"remark" dc:"备注"`
-	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"订单项"`
+	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
 }
 
 type OrderUpdateRes struct {
 }
 
-// 废弃订单请求
+// 废弃报价单请求
 type OrderAbandonReq struct {
-	g.Meta `path:"/order/abandon" tags:"Order" method:"post" summary:"废弃订单"`
-	Id     uint `json:"id" v:"required" dc:"订单ID"`
+	g.Meta `path:"/order/abandon" tags:"Order" method:"post" summary:"废弃报价单"`
+	Id     uint `json:"id" v:"required" dc:"报价单ID"`
 }
 
 type OrderAbandonRes struct {
 }
 
-// 导出订单明细请求
+// 导出报价单明细请求
 type OrderExportReq struct {
-	g.Meta `path:"/order/export" tags:"Order" method:"get" summary:"导出订单明细"`
-	Id     uint `json:"id" v:"required" dc:"订单ID"`
+	g.Meta `path:"/order/export" tags:"Order" method:"get" summary:"导出报价单明细"`
+	Id     uint `json:"id" v:"required" dc:"报价单ID"`
 }
 
 type OrderExportRes struct {

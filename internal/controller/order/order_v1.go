@@ -16,12 +16,12 @@ import (
 	"demo/internal/util/auth"
 )
 
-// generateOrderNo 生成订单号 格式: CF年月日+4位数字自增
+// generateOrderNo 生成报价单号 格式: CF年月日+4位数字自增
 func generateOrderNo(ctx context.Context, tx gdb.TX) (string, error) {
 	now := time.Now()
 	prefix := fmt.Sprintf("CF%s", now.Format("20060102"))
 
-	// 先检查是否有符合条件的订单号
+	// 先检查是否有符合条件的报价单号
 	count, err := tx.Model("order").
 		Where("order_no LIKE ?", prefix+"%").
 		Count()
@@ -57,7 +57,7 @@ func generateOrderNo(ctx context.Context, tx gdb.TX) (string, error) {
 	return fmt.Sprintf("%s%04d", prefix, seqNo), nil
 }
 
-// List 获取订单列表
+// List 获取报价单列表
 func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.OrderListRes, err error) {
 	res = &v1.OrderListRes{}
 
@@ -74,7 +74,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		model = model.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
 	}
 	if req.Keyword != "" {
-		// 通过订单项关联产品搜索
+		// 通过报价单项关联产品搜索
 		keyword := "%" + req.Keyword + "%"
 		model = model.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
 	}
@@ -138,7 +138,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 
 	res.List = make([]v1.OrderItem, len(orders))
 	for i, ord := range orders {
-		// 计算该订单的总工时
+		// 计算该报价单的总工时
 		totalWorkHours, err := g.DB().Model("order_item").
 			Where("order_id", ord.Id).
 			Sum("work_hours_total")
@@ -146,7 +146,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 			totalWorkHours = 0
 		}
 
-		// 计算该订单的总金额（单价 × 数量，保留2位小数）
+		// 计算该报价单的总金额（单价 × 数量，保留2位小数）
 		var amountResult struct {
 			Total float64 `json:"total"`
 		}
@@ -179,11 +179,11 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	return res, nil
 }
 
-// Detail 获取订单详情
+// Detail 获取报价单详情
 func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res *v1.OrderDetailRes, err error) {
 	res = &v1.OrderDetailRes{}
 
-	// 查询订单主信息
+	// 查询报价单主信息
 	var order struct {
 		Id              uint   `json:"id"`
 		OrderNo         string `json:"order_no"`
@@ -209,7 +209,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 	}
 
 	if order.Id == 0 {
-		return nil, gerror.New("订单不存在")
+		return nil, gerror.New("报价单不存在")
 	}
 
 	// 计算总工时
@@ -248,7 +248,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		TotalAmount:     amountResult.Total,
 	}
 
-	// 查询订单项
+	// 查询报价单项
 	var items []struct {
 		Id             uint    `json:"id"`
 		ProductId      uint    `json:"product_id"`
@@ -297,12 +297,12 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 	return res, nil
 }
 
-// Create 创建订单
+// Create 创建报价单
 func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res *v1.OrderCreateRes, err error) {
 	res = &v1.OrderCreateRes{}
 
 	if len(req.Items) == 0 {
-		return nil, gerror.New("订单项不能为空")
+		return nil, gerror.New("报价单项不能为空")
 	}
 
 	// 获取当前登录用户ID
@@ -313,13 +313,13 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		// 生成订单号
+		// 生成报价单号
 		orderNo, err := generateOrderNo(ctx, tx)
 		if err != nil {
 			return err
 		}
 
-		// 插入订单主记录
+		// 插入报价单主记录
 		result, err := tx.Model("order").Data(g.Map{
 			"order_no":   orderNo,
 			"status":     1,
@@ -339,7 +339,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 		res.Id = uint(orderId)
 		res.OrderNo = orderNo
 
-		// 插入订单项
+		// 插入报价单项
 		for _, item := range req.Items {
 			// 查询产品信息
 			var product struct {
@@ -372,7 +372,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 			// 计算工时合计
 			workHoursTotal := product.WorkHours * item.Quantity
 
-			// 插入订单项
+			// 插入报价单项
 			_, err = tx.Model("order_item").Data(g.Map{
 				"order_id":         orderId,
 				"product_id":       product.Id,
@@ -401,17 +401,17 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 	return res, nil
 }
 
-// Update 更新订单
+// Update 更新报价单
 func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res *v1.OrderUpdateRes, err error) {
 	res = &v1.OrderUpdateRes{}
 
 	if len(req.Items) == 0 {
-		return nil, gerror.New("订单项不能为空")
+		return nil, gerror.New("报价单项不能为空")
 	}
 
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
-		// 检查订单是否存在且未废弃
+		// 检查报价单是否存在且未废弃
 		var order struct {
 			Id     uint `json:"id"`
 			Status int  `json:"status"`
@@ -424,13 +424,13 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		}
 
 		if order.Id == 0 {
-			return gerror.New("订单不存在")
+			return gerror.New("报价单不存在")
 		}
 		if order.Status == 0 {
-			return gerror.New("订单已废弃，无法修改")
+			return gerror.New("报价单已废弃，无法修改")
 		}
 
-		// 更新订单主记录
+		// 更新报价单主记录
 		_, err = tx.Model("order").
 			Where("id", req.Id).
 			Data(g.Map{
@@ -441,7 +441,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 			return err
 		}
 
-		// 删除旧订单项
+		// 删除旧报价单项
 		_, err = tx.Model("order_item").
 			Where("order_id", req.Id).
 			Delete()
@@ -449,7 +449,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 			return err
 		}
 
-		// 插入新订单项
+		// 插入新报价单项
 		for _, item := range req.Items {
 			// 查询产品信息
 			var product struct {
@@ -482,7 +482,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 			// 计算工时合计
 			workHoursTotal := product.WorkHours * item.Quantity
 
-			// 插入订单项
+			// 插入报价单项
 			_, err = tx.Model("order_item").Data(g.Map{
 				"order_id":         req.Id,
 				"product_id":       product.Id,
@@ -511,7 +511,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 	return res, nil
 }
 
-// Abandon 废弃订单
+// Abandon 废弃报价单
 func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (res *v1.OrderAbandonRes, err error) {
 	res = &v1.OrderAbandonRes{}
 
@@ -521,7 +521,7 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 		return nil, gerror.New("未登录或登录已过期")
 	}
 
-	// 检查订单是否存在
+	// 检查报价单是否存在
 	count, err := g.DB().Model("order").
 		Where("id", req.Id).
 		Where("status", 1).
@@ -530,10 +530,10 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 		return nil, err
 	}
 	if count == 0 {
-		return nil, gerror.New("订单不存在或已废弃")
+		return nil, gerror.New("报价单不存在或已废弃")
 	}
 
-	// 更新订单状态
+	// 更新报价单状态
 	_, err = g.DB().Model("order").
 		Where("id", req.Id).
 		Data(g.Map{
@@ -549,11 +549,11 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 	return res, nil
 }
 
-// Export 导出订单明细
+// Export 导出报价单明细
 func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res *v1.OrderExportRes, err error) {
 	res = &v1.OrderExportRes{}
 
-	// 查询订单主信息
+	// 查询报价单主信息
 	var order struct {
 		Id            uint   `json:"id"`
 		OrderNo       string `json:"order_no"`
@@ -573,10 +573,10 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	}
 
 	if order.Id == 0 {
-		return nil, gerror.New("订单不存在")
+		return nil, gerror.New("报价单不存在")
 	}
 
-	// 查询订单项
+	// 查询报价单项
 	var items []struct {
 		ProductName    string  `json:"product_name"`
 		ProductCode    string  `json:"product_code"`
@@ -603,7 +603,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		}
 	}()
 
-	sheetName := "订单明细"
+	sheetName := "报价单明细"
 	index, err := f.NewSheet(sheetName)
 	if err != nil {
 		return nil, err
@@ -658,13 +658,13 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 	// 写入标题行（第一行合并居中）
 	exportTime := time.Now().Format("2006-01-02 15:04:05")
-	titleText := fmt.Sprintf("订单号：%s    导出时间：%s", order.OrderNo, exportTime)
+	titleText := fmt.Sprintf("报价单号：%s    导出时间：%s", order.OrderNo, exportTime)
 	f.SetCellValue(sheetName, "A1", titleText)
 	f.MergeCell(sheetName, "A1", "K1")
 	f.SetCellStyle(sheetName, "A1", "K1", headerStyle)
 	f.SetRowHeight(sheetName, 1, 25)
 
-	// 写入订单基本信息（第2-3行）
+	// 写入报价单基本信息（第2-3行）
 	f.SetCellValue(sheetName, "A2", "创建人：")
 	f.SetCellValue(sheetName, "B2", order.CreatedByName)
 	f.SetCellValue(sheetName, "D2", "创建时间：")
@@ -753,7 +753,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	}
 
 	// 设置响应头
-	fileName := fmt.Sprintf("订单明细_%s.xlsx", order.OrderNo)
+	fileName := fmt.Sprintf("报价单明细_%s.xlsx", order.OrderNo)
 	r.Response.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	r.Response.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
 

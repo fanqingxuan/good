@@ -74,9 +74,9 @@ CREATE TABLE IF NOT EXISTS `product_custom_attr_value` (
   KEY `idx_attr_id` (`attr_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='产品自定义属性值表';
 
--- 订单表
+-- 报价单表
 CREATE TABLE IF NOT EXISTS `order` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '订单ID',
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '报价单ID',
   `order_no` varchar(50) NOT NULL COMMENT '单号',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已废弃，1有效',
   `remark` text COMMENT '备注',
@@ -89,12 +89,12 @@ CREATE TABLE IF NOT EXISTS `order` (
   UNIQUE KEY `uk_order_no` (`order_no`),
   KEY `idx_status` (`status`),
   KEY `idx_created_at` (`created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报价单表';
 
--- 订单明细表
+-- 报价单明细表
 CREATE TABLE IF NOT EXISTS `order_item` (
-  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '订单项ID',
-  `order_id` bigint unsigned NOT NULL COMMENT '订单ID',
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '报价单项ID',
+  `order_id` bigint unsigned NOT NULL COMMENT '报价单ID',
   `product_id` bigint unsigned NOT NULL COMMENT '产品ID',
   `product_name` varchar(200) NOT NULL COMMENT '产品名称',
   `product_code` varchar(100) DEFAULT NULL COMMENT '产品编码',
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS `order_item` (
   PRIMARY KEY (`id`),
   KEY `idx_order_id` (`order_id`),
   KEY `idx_product_id` (`product_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单明细表';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='报价单明细表';
 
 -- 用户表
 CREATE TABLE IF NOT EXISTS `user` (

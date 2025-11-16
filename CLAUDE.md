@@ -20,7 +20,7 @@ This is a **产品管理系统** (Product Management System) built with GoFrame 
    - Custom Attributes (自定义属性): Dynamic fields per category
 
 2. **流程使用 (Operations)**
-   - Order Management (订单管理): Create/update/abandon orders with auto-generated order numbers (CK+timestamp+sequence)
+   - Order Management (报价单管理): Create/update/abandon orders with auto-generated order numbers (CK+timestamp+sequence)
 
 3. **User Management (用户管理)**
    - User authentication and CRUD operations
@@ -74,8 +74,8 @@ make deploy         # Deploy to kubectl environment using kustomize
 - **unit**: Measurement units
 - **category_custom_attr**: Dynamic attributes per category
 - **product_custom_attr_value**: Attribute values for products
-- **order**: Orders with auto-generated order numbers (CK+YYYYMMDDHHmmss+nnn)
-- **order_item**: Order line items with product snapshots
+- **order**: Quotations (报价单) with auto-generated order numbers (CK+YYYYMMDDHHmmss+nnn)
+- **order_item**: Quotation line items with product snapshots
 - **user**: User accounts with MD5 password hashing
 
 ### Request Flow
@@ -114,12 +114,13 @@ All APIs follow RESTful conventions under `/api/v1/`:
 - POST `/api/v1/custom-attr/update` - Update attribute
 - POST `/api/v1/custom-attr/delete` - Delete attribute
 
-**Order APIs**
+**Quotation APIs (报价单)**
 - GET `/api/v1/order/list` - List with search filters
-- GET `/api/v1/order/detail` - Get order with items
+- GET `/api/v1/order/detail` - Get quotation with items
 - POST `/api/v1/order/create` - Create with auto order number
-- POST `/api/v1/order/update` - Update order items
-- POST `/api/v1/order/abandon` - Mark order as abandoned
+- POST `/api/v1/order/update` - Update quotation items
+- POST `/api/v1/order/abandon` - Mark quotation as abandoned
+- GET `/api/v1/order/export` - Export quotation details to Excel
 
 **User APIs**
 - POST `/api/v1/user/login` - User login (returns token)
@@ -175,10 +176,10 @@ When adding new endpoints:
 - Stored in `product.pinyin` field for fuzzy search
 - Search query: `name LIKE ? OR pinyin LIKE ? OR code LIKE ?`
 
-**Order Number Generation**
-- Format: `CK` + `YYYYMMDDHHmmss` + `001` (3-digit sequence)
-- Example: `CK20250103120543001`
-- Auto-increment within same timestamp using transaction lock
+**Quotation Number Generation (报价单号生成)**
+- Format: `CF` + `YYYYMMDD` + `0001` (4-digit sequence)
+- Example: `CF202501031234`
+- Auto-increment within same day using transaction lock
 
 **Category Delete Validation**
 - Checks if any products reference the category before deletion
