@@ -11,19 +11,7 @@
     </div>
 
     <el-row :gutter="20" class="stats-row">
-      <el-col :xs="12" :sm="12" :md="6">
-        <div class="stat-card stat-card-primary" v-loading="loading">
-          <div class="stat-icon">
-            <i class="el-icon-folder"></i>
-          </div>
-          <div class="stat-content">
-            <div class="stat-value">{{ stats.categoryCount }}</div>
-            <div class="stat-label">分类总数</div>
-          </div>
-        </div>
-      </el-col>
-
-      <el-col :xs="12" :sm="12" :md="6">
+      <el-col :xs="12" :sm="12" :md="8">
         <div class="stat-card stat-card-success" v-loading="loading">
           <div class="stat-icon">
             <i class="el-icon-goods"></i>
@@ -35,7 +23,7 @@
         </div>
       </el-col>
 
-      <el-col :xs="12" :sm="12" :md="6">
+      <el-col :xs="12" :sm="12" :md="8">
         <div class="stat-card stat-card-warning" v-loading="loading">
           <div class="stat-icon">
             <i class="el-icon-document"></i>
@@ -47,7 +35,7 @@
         </div>
       </el-col>
 
-      <el-col :xs="12" :sm="12" :md="6">
+      <el-col :xs="12" :sm="12" :md="8">
         <div class="stat-card stat-card-info" v-loading="loading">
           <div class="stat-icon">
             <i class="el-icon-user"></i>
@@ -82,7 +70,6 @@
 </template>
 
 <script>
-import { getCategoryList } from '@/api/category'
 import { getProductList } from '@/api/product'
 import { getOrderList } from '@/api/order'
 import { getUserList } from '@/api/user'
@@ -92,7 +79,6 @@ export default {
   data() {
     return {
       stats: {
-        categoryCount: 0,
         productCount: 0,
         orderCount: 0,
         userCount: 0
@@ -100,18 +86,18 @@ export default {
       loading: false,
       modules: [
         {
-          title: '产品管理',
-          description: '管理产品信息',
-          icon: 'el-icon-goods',
-          color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
-          path: '/product/index'
-        },
-        {
           title: '自定义属性',
           description: '配置产品属性',
           icon: 'el-icon-setting',
           color: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
           path: '/custom-attr/index'
+        },
+        {
+          title: '产品管理',
+          description: '管理产品信息',
+          icon: 'el-icon-goods',
+          color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
+          path: '/product/index'
         },
         {
           title: '报价单管理',
@@ -138,15 +124,13 @@ export default {
       this.loading = true
       try {
         // 并行请求所有统计数据
-        const [categoryRes, productRes, orderRes, userRes] = await Promise.all([
-          getCategoryList({ page: 1, size: 1 }),
+        const [productRes, orderRes, userRes] = await Promise.all([
           getProductList({ page: 1, size: 1 }),
           getOrderList({ page: 1, size: 1 }),
           getUserList({ page: 1, size: 1 })
         ])
 
         this.stats = {
-          categoryCount: categoryRes.total || 0,
           productCount: productRes.total || 0,
           orderCount: orderRes.total || 0,
           userCount: userRes.total || 0

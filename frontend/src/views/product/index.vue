@@ -56,7 +56,7 @@
           <span>{{ row.unitName }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="规格" min-width="150px">
+      <el-table-column label="规格型号" min-width="150px">
         <template slot-scope="{row}">
           <span>{{ row.spec }}</span>
         </template>
@@ -122,8 +122,8 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="规格">
-          <el-input v-model="temp.spec" placeholder="请输入规格" />
+        <el-form-item label="规格型号">
+          <el-input v-model="temp.spec" placeholder="请输入规格型号" />
         </el-form-item>
         <el-form-item label="含税价格">
           <el-input-number v-model="temp.taxPrice" :precision="2" :step="0.1" :min="0" />
@@ -136,7 +136,6 @@
         </el-form-item>
 
         <!-- 自定义属性 -->
-        <el-button type="text" @click="loadCustomAttrs" style="margin-top: 10px;">加载自定义属性</el-button>
         <div v-if="customAttrs.length > 0" style="border-top: 1px solid #eee; padding-top: 20px; margin-top: 10px;">
           <h4 style="margin-bottom: 15px; color: #606266;">自定义属性</h4>
           <el-form-item
@@ -341,6 +340,7 @@ export default {
       this.resetTemp()
       this.dialogStatus = 'create'
       this.dialogFormVisible = true
+      this.loadCustomAttrs()
       this.$nextTick(() => {
         this.$refs['dataForm'].clearValidate()
       })

@@ -10,7 +10,7 @@ type OrderListReq struct {
 	Page        int    `json:"page" v:"required|min:1" dc:"页码"`
 	Size        int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
 	OrderNo     string `json:"orderNo" dc:"单号"`
-	Keyword     string `json:"keyword" dc:"产品搜索关键字"`
+	Keyword     string `json:"keyword" dc:"工程名称搜索关键字"`
 	StartTime   string `json:"startTime" dc:"开始时间"`
 	EndTime     string `json:"endTime" dc:"结束时间"`
 	Status      int    `json:"status" dc:"状态"`
@@ -24,6 +24,8 @@ type OrderListRes struct {
 type OrderItem struct {
 	Id              uint    `json:"id"`
 	OrderNo         string  `json:"orderNo"`
+	ProjectName     string  `json:"projectName"`
+	ProjectCode     string  `json:"projectCode"`
 	Status          int     `json:"status"`
 	Remark          string  `json:"remark"`
 	CreatedBy       uint    `json:"createdBy"`
@@ -64,9 +66,11 @@ type OrderItemDetail struct {
 
 // 创建报价单请求
 type OrderCreateReq struct {
-	g.Meta `path:"/order/create" tags:"Order" method:"post" summary:"创建报价单"`
-	Remark string               `json:"remark" dc:"备注"`
-	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
+	g.Meta      `path:"/order/create" tags:"Order" method:"post" summary:"创建报价单"`
+	ProjectName string               `json:"projectName" v:"required" dc:"工程名称"`
+	ProjectCode string               `json:"projectCode" dc:"工程编号"`
+	Remark      string               `json:"remark" dc:"备注"`
+	Items       []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
 }
 
 type OrderItemCreateReq struct {
@@ -81,10 +85,12 @@ type OrderCreateRes struct {
 
 // 更新报价单请求
 type OrderUpdateReq struct {
-	g.Meta `path:"/order/update" tags:"Order" method:"post" summary:"更新报价单"`
-	Id     uint                 `json:"id" v:"required" dc:"报价单ID"`
-	Remark string               `json:"remark" dc:"备注"`
-	Items  []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
+	g.Meta      `path:"/order/update" tags:"Order" method:"post" summary:"更新报价单"`
+	Id          uint                 `json:"id" v:"required" dc:"报价单ID"`
+	ProjectName string               `json:"projectName" v:"required" dc:"工程名称"`
+	ProjectCode string               `json:"projectCode" dc:"工程编号"`
+	Remark      string               `json:"remark" dc:"备注"`
+	Items       []OrderItemCreateReq `json:"items" v:"required" dc:"报价单项"`
 }
 
 type OrderUpdateRes struct {

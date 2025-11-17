@@ -74,9 +74,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		model = model.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
 	}
 	if req.Keyword != "" {
-		// 通过报价单项关联产品搜索
+		// 搜索工程名称
 		keyword := "%" + req.Keyword + "%"
-		model = model.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
+		model = model.Where("o.project_name LIKE ?", keyword)
 	}
 	if req.StartTime != "" {
 		model = model.Where("o.created_at >= ?", req.StartTime)
@@ -93,6 +93,8 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	var orders []struct {
 		Id              uint   `json:"id"`
 		OrderNo         string `json:"order_no"`
+		ProjectName     string `json:"project_name"`
+		ProjectCode     string `json:"project_code"`
 		Status          int    `json:"status"`
 		Remark          string `json:"remark"`
 		CreatedBy       uint   `json:"created_by"`
@@ -117,8 +119,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		countModel = countModel.Where("o.order_no LIKE ?", "%"+req.OrderNo+"%")
 	}
 	if req.Keyword != "" {
+		// 搜索工程名称
 		keyword := "%" + req.Keyword + "%"
-		countModel = countModel.Where("EXISTS (SELECT 1 FROM order_item oi WHERE oi.order_id = o.id AND (oi.product_name LIKE ? OR oi.pinyin LIKE ? OR oi.product_code LIKE ?))", keyword, keyword, keyword)
+		countModel = countModel.Where("o.project_name LIKE ?", keyword)
 	}
 	if req.StartTime != "" {
 		countModel = countModel.Where("o.created_at >= ?", req.StartTime)
@@ -161,6 +164,8 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		res.List[i] = v1.OrderItem{
 			Id:              ord.Id,
 			OrderNo:         ord.OrderNo,
+			ProjectName:     ord.ProjectName,
+			ProjectCode:     ord.ProjectCode,
 			Status:          ord.Status,
 			Remark:          ord.Remark,
 			CreatedBy:       ord.CreatedBy,
@@ -187,6 +192,8 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 	var order struct {
 		Id              uint   `json:"id"`
 		OrderNo         string `json:"order_no"`
+		ProjectName     string `json:"project_name"`
+		ProjectCode     string `json:"project_code"`
 		Status          int    `json:"status"`
 		Remark          string `json:"remark"`
 		CreatedBy       uint   `json:"created_by"`
@@ -235,6 +242,8 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 	res.OrderItem = v1.OrderItem{
 		Id:              order.Id,
 		OrderNo:         order.OrderNo,
+		ProjectName:     order.ProjectName,
+		ProjectCode:     order.ProjectCode,
 		Status:          order.Status,
 		Remark:          order.Remark,
 		CreatedBy:       order.CreatedBy,
@@ -319,11 +328,13 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.OrderCreateReq) (res 
 
 		// 插入报价单主记录
 		result, err := tx.Model("order").Data(g.Map{
-			"order_no":   orderNo,
-			"status":     1,
-			"remark":     req.Remark,
-			"created_by": userId,
-			"created_at": gtime.Now(),
+			"order_no":     orderNo,
+			"project_name": req.ProjectName,
+			"project_code": req.ProjectCode,
+			"status":       1,
+			"remark":       req.Remark,
+			"created_by":   userId,
+			"created_at":   gtime.Now(),
 		}).Insert()
 		if err != nil {
 			return err
@@ -428,7 +439,9 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		_, err = tx.Model("order").
 			Where("id", req.Id).
 			Data(g.Map{
-				"remark": req.Remark,
+				"project_name": req.ProjectName,
+				"project_code": req.ProjectCode,
+				"remark":       req.Remark,
 			}).
 			Update()
 		if err != nil {

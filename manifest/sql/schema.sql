@@ -63,6 +63,8 @@ CREATE TABLE IF NOT EXISTS `product_custom_attr_value` (
 CREATE TABLE IF NOT EXISTS `order` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '报价单ID',
   `order_no` varchar(50) NOT NULL COMMENT '单号',
+  `project_name` varchar(200) NOT NULL COMMENT '工程名称',
+  `project_code` varchar(100) DEFAULT NULL COMMENT '工程编号',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0已废弃，1有效',
   `remark` text COMMENT '备注',
   `created_by` bigint unsigned DEFAULT NULL COMMENT '创建人ID',

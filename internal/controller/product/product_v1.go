@@ -162,7 +162,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 	}
 
 	err = g.DB().Model("product_custom_attr_value pv").
-		LeftJoin("category_custom_attr ca", "pv.attr_id = ca.id").
+		LeftJoin("custom_attr ca", "pv.attr_id = ca.id").
 		Fields("pv.attr_id, ca.attr_name, ca.attr_type, pv.attr_value").
 		Where("pv.product_id", req.Id).
 		Scan(&attrValues)

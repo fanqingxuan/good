@@ -29,7 +29,7 @@
       />
       <el-input
         v-model="listQuery.keyword"
-        placeholder="产品关键字"
+        placeholder="工程名称"
         style="width: 150px;"
         class="filter-item"
       />
@@ -63,6 +63,16 @@
       <el-table-column label="报价单号" min-width="180px">
         <template slot-scope="{row}">
           <span class="link-type" @click="handleDetail(row)">{{ row.orderNo }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="工程名称" min-width="150px">
+        <template slot-scope="{row}">
+          <span>{{ row.projectName }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="工程编号" width="120px">
+        <template slot-scope="{row}">
+          <span>{{ row.projectCode || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column label="创建人" width="100px">
@@ -159,32 +169,29 @@
           </el-col>
         </el-row>
 
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="工程名称" prop="projectName">
+              <el-input v-model="temp.projectName" placeholder="请输入工程名称" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="工程编号">
+              <el-input v-model="temp.projectCode" placeholder="请输入工程编号" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
         <el-form-item label="备注">
           <el-input v-model="temp.remark" type="textarea" :rows="2" placeholder="请输入备注" />
         </el-form-item>
         <el-form-item label="报价单明细">
-          <el-button type="primary" size="small" icon="el-icon-plus" @click="handleAddItem">添加产品</el-button>
+          <el-button type="primary" size="small" icon="el-icon-plus" @click="handleShowProductDialog">添加产品</el-button>
           <div style="max-height: 400px; overflow-y: auto; margin-top: 10px;">
             <el-table :data="temp.items" border style="width: 100%;">
-              <el-table-column label="产品名称" width="200">
-                <template slot-scope="{row, $index}">
-                  <el-select
-                    v-model="row.productId"
-                    filterable
-                    remote
-                    reserve-keyword
-                    placeholder="请输入产品名称搜索"
-                    :remote-method="remoteSearchProduct"
-                    :loading="productSearchLoading"
-                    @change="handleProductChange($index)"
-                  >
-                    <el-option
-                      v-for="item in productOptions"
-                      :key="item.id"
-                      :label="item.name"
-                      :value="item.id"
-                    />
-                  </el-select>
+              <el-table-column label="产品名称" width="200" fixed="left">
+                <template slot-scope="{row}">
+                  {{ row.productName }}
                 </template>
               </el-table-column>
               <el-table-column label="产品编号" width="120">
@@ -192,11 +199,24 @@
                   {{ row.productCode }}
                 </template>
               </el-table-column>
-              <el-table-column label="规格" width="120">
+              <el-table-column label="规格型号" width="120">
                 <template slot-scope="{row}">
                   {{ row.spec }}
                 </template>
               </el-table-column>
+
+              <!-- 动态自定义属性列 -->
+              <el-table-column
+                v-for="attr in customAttrsForSelect"
+                :key="attr.id"
+                :label="attr.attrName"
+                :min-width="120"
+              >
+                <template slot-scope="{row}">
+                  {{ getCustomAttrValue(row, attr.id) }}
+                </template>
+              </el-table-column>
+
               <el-table-column label="数量" width="120">
                 <template slot-scope="{row}">
                   <el-input
@@ -235,8 +255,68 @@
       </div>
     </el-dialog>
 
+    <!-- 选择产品对话框 -->
+    <el-dialog title="选择产品" :visible.sync="productSelectDialogVisible" width="1200px">
+      <div style="margin-bottom: 15px;">
+        <el-input
+          v-model="productSearchKeyword"
+          placeholder="搜索产品名称/首字母/编号"
+          style="width: 300px; margin-right: 10px;"
+          clearable
+          @keyup.enter.native="searchProducts"
+        />
+        <el-button type="primary" icon="el-icon-search" @click="searchProducts">搜索</el-button>
+      </div>
+
+      <el-table
+        ref="productSelectTable"
+        :data="productListForSelect"
+        border
+        style="width: 100%"
+        max-height="450"
+        @selection-change="handleProductSelectionChange"
+      >
+        <el-table-column type="selection" width="55" fixed="left" />
+        <el-table-column prop="name" label="产品名称" min-width="150" fixed="left" />
+        <el-table-column prop="code" label="产品编号" width="120" />
+        <el-table-column prop="spec" label="规格型号" width="120" />
+        <!-- 动态自定义属性列 -->
+        <el-table-column
+          v-for="attr in customAttrsForSelect"
+          :key="attr.id"
+          :label="attr.attrName"
+          :min-width="120"
+        >
+          <template slot-scope="{row}">
+            {{ getCustomAttrValue(row, attr.id) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="unitName" label="单位" width="80" />
+        <el-table-column prop="taxPrice" label="含税价格" width="100">
+          <template slot-scope="{row}">
+            ¥{{ row.taxPrice }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="workHours" label="工时(h)" width="80" />
+      </el-table>
+
+      <pagination
+        v-show="productSelectTotal > 0"
+        :total="productSelectTotal"
+        :page.sync="productSelectQuery.page"
+        :limit.sync="productSelectQuery.size"
+        @pagination="getProductListForSelect"
+        style="margin-top: 10px;"
+      />
+
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="productSelectDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmAddProducts">确定添加</el-button>
+      </div>
+    </el-dialog>
+
     <!-- 报价单详情对话框 -->
-    <el-dialog title="报价单详情" :visible.sync="detailDialogVisible" width="800px">
+    <el-dialog title="报价单详情" :visible.sync="detailDialogVisible" width="1000px">
       <div v-if="orderDetail">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="报价单号">{{ orderDetail.orderNo }}</el-descriptions-item>
@@ -245,6 +325,8 @@
               {{ orderDetail.status === 1 ? '有效' : '已废弃' }}
             </el-tag>
           </el-descriptions-item>
+          <el-descriptions-item label="工程名称">{{ orderDetail.projectName }}</el-descriptions-item>
+          <el-descriptions-item label="工程编号">{{ orderDetail.projectCode || '-' }}</el-descriptions-item>
           <el-descriptions-item label="创建人">{{ orderDetail.createdByName }}</el-descriptions-item>
           <el-descriptions-item label="创建时间">{{ orderDetail.createdAt }}</el-descriptions-item>
           <el-descriptions-item label="总工时">{{ orderDetail.totalWorkHours || 0 }} 小时</el-descriptions-item>
@@ -253,13 +335,26 @@
 
         <h4 style="margin-top: 20px;">报价单明细</h4>
         <el-table :data="orderDetail.items" border style="width: 100%; margin-top: 10px">
-          <el-table-column prop="productName" label="产品名称" width="150">
+          <el-table-column prop="productName" label="产品名称" width="150" fixed="left">
             <template slot-scope="{row}">
-              <span class="link-type" @click="handleProductDetail(row.productId)">{{ row.productName }}</span>
+              <span class="link-type" @click="viewProductDetailInOrder(row.productId)">{{ row.productName }}</span>
             </template>
           </el-table-column>
           <el-table-column prop="productCode" label="产品编号" width="120" />
-          <el-table-column prop="spec" label="规格" width="100" />
+          <el-table-column prop="spec" label="规格型号" width="120" />
+
+          <!-- 动态自定义属性列 -->
+          <el-table-column
+            v-for="attr in customAttrsForDetail"
+            :key="attr.id"
+            :label="attr.attrName"
+            :min-width="120"
+          >
+            <template slot-scope="{row}">
+              {{ getCustomAttrValue(row, attr.id) }}
+            </template>
+          </el-table-column>
+
           <el-table-column prop="quantity" label="数量" width="80" />
           <el-table-column prop="unitPrice" label="单价" width="100">
             <template slot-scope="{row}">
@@ -271,15 +366,15 @@
       </div>
     </el-dialog>
 
-    <!-- 产品详情对话框 -->
+    <!-- 产品详情（含自定义属性）对话框 -->
     <el-dialog title="产品详情" :visible.sync="productDetailDialogVisible" width="700px">
-      <div v-if="productDetail">
+      <div v-if="productDetail" v-loading="productDetailLoading">
         <el-descriptions :column="2" border>
           <el-descriptions-item label="产品名称">{{ productDetail.name }}</el-descriptions-item>
           <el-descriptions-item label="产品编号">{{ productDetail.code }}</el-descriptions-item>
           <el-descriptions-item label="首字母">{{ productDetail.pinyin }}</el-descriptions-item>
           <el-descriptions-item label="单位">{{ productDetail.unitName }}</el-descriptions-item>
-          <el-descriptions-item label="规格">{{ productDetail.spec }}</el-descriptions-item>
+          <el-descriptions-item label="规格型号">{{ productDetail.spec }}</el-descriptions-item>
           <el-descriptions-item label="含税价格">¥{{ productDetail.taxPrice }}</el-descriptions-item>
           <el-descriptions-item label="税点">{{ productDetail.taxRate }}%</el-descriptions-item>
           <el-descriptions-item label="工时">{{ productDetail.workHours }} 小时</el-descriptions-item>
@@ -302,6 +397,9 @@
             </el-descriptions-item>
           </el-descriptions>
         </div>
+        <div v-else style="margin-top: 20px;">
+          <el-empty description="暂无自定义属性" :image-size="80"></el-empty>
+        </div>
       </div>
     </el-dialog>
   </div>
@@ -310,6 +408,7 @@
 <script>
 import { getOrderList, getOrderDetail, createOrder, updateOrder, abandonOrder } from '@/api/order'
 import { getProductList, getProductDetail } from '@/api/product'
+import { getCustomAttrList } from '@/api/custom-attr'
 import Pagination from '@/components/Pagination'
 
 export default {
@@ -334,6 +433,7 @@ export default {
       orderDetail: null,
       productDetailDialogVisible: false,
       productDetail: null,
+      productDetailLoading: false,
       dialogFormVisible: false,
       dialogStatus: '',
       textMap: {
@@ -343,13 +443,29 @@ export default {
       temp: {
         id: undefined,
         orderNo: '',
+        projectName: '',
+        projectCode: '',
         createdAt: '',
         remark: '',
         items: []
       },
-      rules: {},
+      rules: {
+        projectName: [{ required: true, message: '工程名称必填', trigger: 'blur' }]
+      },
       productOptions: [],
-      productSearchLoading: false
+      productSearchLoading: false,
+      productSelectDialogVisible: false,
+      productSearchKeyword: '',
+      productListForSelect: [],
+      productSelectTotal: 0,
+      productSelectQuery: {
+        page: 1,
+        size: 10,
+        keyword: ''
+      },
+      selectedProducts: [],
+      customAttrsForSelect: [],
+      customAttrsForDetail: []
     }
   },
   computed: {
@@ -420,6 +536,8 @@ export default {
       this.temp = {
         id: undefined,
         orderNo: '',
+        projectName: '',
+        projectCode: '',
         createdAt: '',
         remark: '',
         items: []
@@ -429,26 +547,55 @@ export default {
       this.resetTemp()
       this.dialogStatus = 'create'
       this.dialogFormVisible = true
+      this.loadCustomAttrsForSelect() // 加载自定义属性
       this.$nextTick(() => {
         this.$refs['dataForm'].clearValidate()
       })
     },
     handleUpdate(row) {
-      getOrderDetail({ id: row.id }).then(response => {
+      getOrderDetail({ id: row.id }).then(async response => {
+        // 加载自定义属性定义
+        this.loadCustomAttrsForSelect()
+
+        // 为每个产品加载自定义属性值
+        const itemsWithAttrs = await Promise.all(
+          response.items.map(async (item) => {
+            try {
+              const detailResponse = await getProductDetail({ id: item.productId })
+              return {
+                productId: item.productId,
+                productName: item.productName,
+                productCode: item.productCode,
+                spec: item.spec,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                workHours: item.workHours || 0,
+                customAttrs: detailResponse.customAttrs || []
+              }
+            } catch (error) {
+              console.error(`加载产品 ${item.productId} 详情失败:`, error)
+              return {
+                productId: item.productId,
+                productName: item.productName,
+                productCode: item.productCode,
+                spec: item.spec,
+                quantity: item.quantity,
+                unitPrice: item.unitPrice,
+                workHours: item.workHours || 0,
+                customAttrs: []
+              }
+            }
+          })
+        )
+
         this.temp = {
           id: response.id,
           orderNo: response.orderNo,
+          projectName: response.projectName,
+          projectCode: response.projectCode,
           createdAt: response.createdAt,
           remark: response.remark,
-          items: response.items.map(item => ({
-            productId: item.productId,
-            productName: item.productName,
-            productCode: item.productCode,
-            spec: item.spec,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            workHours: item.workHours || 0
-          }))
+          items: itemsWithAttrs
         }
         this.dialogStatus = 'update'
         this.dialogFormVisible = true
@@ -468,6 +615,108 @@ export default {
         workHours: 0
       })
     },
+    handleShowProductDialog() {
+      this.productSelectDialogVisible = true
+      this.productSearchKeyword = ''
+      this.productSelectQuery.keyword = ''
+      this.productSelectQuery.page = 1
+      this.selectedProducts = []
+      this.loadCustomAttrsForSelect()
+      this.getProductListForSelect()
+    },
+    async loadCustomAttrsForSelect() {
+      // 加载所有自定义属性用于表头
+      try {
+        const response = await getCustomAttrList({ page: 1, size: 100 })
+        this.customAttrsForSelect = response.list || []
+        console.log('自定义属性列表:', this.customAttrsForSelect)
+      } catch (error) {
+        console.error('加载自定义属性失败:', error)
+      }
+    },
+    async getProductListForSelect() {
+      try {
+        const response = await getProductList(this.productSelectQuery)
+        const products = response.list || []
+
+        // 获取已经在明细中的产品ID列表
+        const existingProductIds = this.temp.items.map(item => item.productId)
+
+        // 过滤掉已存在的产品
+        const availableProducts = products.filter(product => !existingProductIds.includes(product.id))
+
+        // 为每个产品加载自定义属性值
+        const productsWithAttrs = await Promise.all(
+          availableProducts.map(async (product) => {
+            try {
+              const detailResponse = await getProductDetail({ id: product.id })
+              console.log(`产品 ${product.name} 的自定义属性:`, detailResponse.customAttrs)
+              return {
+                ...product,
+                customAttrs: detailResponse.customAttrs || []
+              }
+            } catch (error) {
+              console.error(`加载产品 ${product.id} 详情失败:`, error)
+              return {
+                ...product,
+                customAttrs: []
+              }
+            }
+          })
+        )
+
+        this.productListForSelect = productsWithAttrs
+        this.productSelectTotal = response.total || 0
+        console.log('产品列表（含自定义属性，已过滤）:', this.productListForSelect)
+      } catch (error) {
+        console.error('加载产品列表失败:', error)
+      }
+    },
+    getCustomAttrValue(product, attrId) {
+      if (!product.customAttrs || product.customAttrs.length === 0) {
+        return '-'
+      }
+      const attr = product.customAttrs.find(a => a.attrId === attrId)
+      return attr ? attr.attrValue : '-'
+    },
+    searchProducts() {
+      this.productSelectQuery.keyword = this.productSearchKeyword
+      this.productSelectQuery.page = 1
+      this.getProductListForSelect()
+    },
+    handleProductSelectionChange(selection) {
+      this.selectedProducts = selection
+    },
+    confirmAddProducts() {
+      if (this.selectedProducts.length === 0) {
+        this.$message.warning('请至少选择一个产品')
+        return
+      }
+
+      console.log('选中的产品:', this.selectedProducts)
+
+      // 追加选中的产品到报价单明细
+      this.selectedProducts.forEach(product => {
+        const newItem = {
+          productId: product.id,
+          productName: product.name,
+          productCode: product.code,
+          spec: product.spec,
+          quantity: 1,
+          unitPrice: product.taxPrice || 0,
+          workHours: product.workHours || 0,
+          customAttrs: product.customAttrs || [] // 添加自定义属性
+        }
+        console.log('追加产品到明细:', newItem)
+        this.temp.items.push(newItem)
+      })
+
+      console.log('明细列表（追加后）:', this.temp.items)
+
+      this.$message.success(`成功追加 ${this.selectedProducts.length} 个产品`)
+      this.productSelectDialogVisible = false
+      this.calculateWorkHours()
+    },
     handleRemoveItem(index) {
       this.temp.items.splice(index, 1)
     },
@@ -475,11 +724,24 @@ export default {
       const productId = this.temp.items[index].productId
       const product = this.productOptions.find(p => p.id === productId)
       if (product) {
-        this.temp.items[index].productName = product.name
-        this.temp.items[index].productCode = product.code
-        this.temp.items[index].spec = product.spec
-        this.temp.items[index].unitPrice = product.taxPrice || 0
-        this.temp.items[index].workHours = product.workHours || 0
+        // 加载产品详情（包括自定义属性）
+        getProductDetail({ id: productId }).then(response => {
+          this.temp.items[index].productName = product.name
+          this.temp.items[index].productCode = product.code
+          this.temp.items[index].spec = product.spec
+          this.temp.items[index].unitPrice = product.taxPrice || 0
+          this.temp.items[index].workHours = product.workHours || 0
+          this.temp.items[index].customAttrs = response.customAttrs || []
+          this.$forceUpdate()
+        }).catch(error => {
+          console.error('加载产品详情失败:', error)
+          this.temp.items[index].productName = product.name
+          this.temp.items[index].productCode = product.code
+          this.temp.items[index].spec = product.spec
+          this.temp.items[index].unitPrice = product.taxPrice || 0
+          this.temp.items[index].workHours = product.workHours || 0
+          this.temp.items[index].customAttrs = []
+        })
       }
     },
     calculateWorkHours() {
@@ -562,18 +824,71 @@ export default {
       })
     },
     handleDetail(row) {
-      getOrderDetail({ id: row.id }).then(response => {
+      getOrderDetail({ id: row.id }).then(async response => {
         this.orderDetail = response
+
+        // Load custom attributes
+        try {
+          const attrResponse = await getCustomAttrList({ page: 1, size: 100 })
+          this.customAttrsForDetail = attrResponse.list || []
+          console.log('订单详情 - 自定义属性列表:', this.customAttrsForDetail)
+        } catch (error) {
+          console.error('加载自定义属性失败:', error)
+          this.customAttrsForDetail = []
+        }
+
+        // Load custom attribute values for each product in the order
+        if (this.orderDetail.items && this.orderDetail.items.length > 0) {
+          try {
+            const itemsWithAttrs = await Promise.all(
+              this.orderDetail.items.map(async (item) => {
+                try {
+                  const detailResponse = await getProductDetail({ id: item.productId })
+                  return {
+                    ...item,
+                    customAttrs: detailResponse.customAttrs || []
+                  }
+                } catch (error) {
+                  console.error(`加载产品 ${item.productId} 详情失败:`, error)
+                  return {
+                    ...item,
+                    customAttrs: []
+                  }
+                }
+              })
+            )
+            this.orderDetail.items = itemsWithAttrs
+            console.log('订单详情 - 产品明细（含自定义属性）:', this.orderDetail.items)
+          } catch (error) {
+            console.error('加载产品自定义属性失败:', error)
+          }
+        }
+
         this.detailDialogVisible = true
       })
     },
-    handleProductDetail(productId) {
+    viewProductDetailInOrder(productId) {
+      this.productDetailLoading = true
+      this.productDetailDialogVisible = true
       getProductDetail({ id: productId }).then(response => {
         this.productDetail = response
-        this.productDetailDialogVisible = true
+        this.productDetailLoading = false
       }).catch(error => {
         this.$message.error('获取产品详情失败')
         console.error(error)
+        this.productDetailLoading = false
+      })
+    },
+    handleProductDetail(productId) {
+      this.productDetailLoading = true
+      this.productDetailDialogVisible = true
+      getProductDetail({ id: productId }).then(response => {
+        this.productDetail = response
+        this.productDetailLoading = false
+      }).catch(error => {
+        this.$message.error('获取产品详情失败')
+        console.error(error)
+        this.productDetailLoading = false
       })
     },
     handleAbandon(row) {
