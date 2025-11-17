@@ -556,20 +556,19 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res *v1.OrderExportRes, err error) {
 	res = &v1.OrderExportRes{}
 
-	// 查询报价单主信息
+	// 查询报价单主信息（包含工程名称和编号）
 	var order struct {
-		Id            uint   `json:"id"`
-		OrderNo       string `json:"order_no"`
-		Status        int    `json:"status"`
-		Remark        string `json:"remark"`
-		CreatedByName string `json:"created_by_name"`
-		CreatedAt     string `json:"created_at"`
+		Id          uint   `json:"id"`
+		OrderNo     string `json:"order_no"`
+		ProjectName string `json:"project_name"`
+		ProjectCode string `json:"project_code"`
+		Status      int    `json:"status"`
+		Remark      string `json:"remark"`
 	}
 
-	err = g.DB().Model("order o").
-		LeftJoin("user u", "o.created_by = u.id").
-		Fields("o.id, o.order_no, o.status, o.remark, o.created_at, u.real_name as created_by_name").
-		Where("o.id", req.Id).
+	err = g.DB().Model("order").
+		Fields("id, order_no, project_name, project_code, status, remark").
+		Where("id", req.Id).
 		Scan(&order)
 	if err != nil {
 		return nil, err
@@ -579,8 +578,23 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		return nil, gerror.New("报价单不存在")
 	}
 
-	// 查询报价单项
+	// 查询所有自定义属性定义
+	var customAttrs []struct {
+		Id       uint   `json:"id"`
+		AttrName string `json:"attr_name"`
+	}
+	err = g.DB().Model("custom_attr").
+		Fields("id, attr_name").
+		Where("status", 1).
+		OrderAsc("sort_order").
+		Scan(&customAttrs)
+	if err != nil {
+		return nil, err
+	}
+
+	// 查询报价单项（包含单位）
 	var items []struct {
+		ProductId      uint    `json:"product_id"`
 		ProductName    string  `json:"product_name"`
 		ProductCode    string  `json:"product_code"`
 		Spec           string  `json:"spec"`
@@ -595,6 +609,61 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		Scan(&items)
 	if err != nil {
 		return nil, err
+	}
+
+	// 为每个产品查询单位和自定义属性值
+	type ItemWithAttrs struct {
+		ProductId      uint
+		ProductName    string
+		ProductCode    string
+		Spec           string
+		UnitName       string
+		UnitPrice      float64
+		TaxRate        float64
+		Quantity       float64
+		WorkHoursTotal float64
+		CustomAttrs    map[uint]string // attrId -> attrValue
+	}
+
+	var enrichedItems []ItemWithAttrs
+	for _, item := range items {
+		// 查询产品单位
+		var product struct {
+			UnitName string `json:"unit_name"`
+		}
+		g.DB().Model("product p").
+			LeftJoin("unit u", "p.unit_id = u.id").
+			Fields("u.name as unit_name").
+			Where("p.id", item.ProductId).
+			Scan(&product)
+
+		// 查询产品的自定义属性值
+		var attrValues []struct {
+			AttrId    uint   `json:"attr_id"`
+			AttrValue string `json:"attr_value"`
+		}
+		g.DB().Model("product_custom_attr_value").
+			Fields("attr_id, attr_value").
+			Where("product_id", item.ProductId).
+			Scan(&attrValues)
+
+		customAttrMap := make(map[uint]string)
+		for _, av := range attrValues {
+			customAttrMap[av.AttrId] = av.AttrValue
+		}
+
+		enrichedItems = append(enrichedItems, ItemWithAttrs{
+			ProductId:      item.ProductId,
+			ProductName:    item.ProductName,
+			ProductCode:    item.ProductCode,
+			Spec:           item.Spec,
+			UnitName:       product.UnitName,
+			UnitPrice:      item.UnitPrice,
+			TaxRate:        item.TaxRate,
+			Quantity:       item.Quantity,
+			WorkHoursTotal: item.WorkHoursTotal,
+			CustomAttrs:    customAttrMap,
+		})
 	}
 
 	// 创建Excel文件
@@ -613,11 +682,26 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	f.SetActiveSheet(index)
 	f.DeleteSheet("Sheet1")
 
-	// 设置标题样式
+	// 设置标题样式（第一行 - 报价单）
 	titleStyle, err := f.NewStyle(&excelize.Style{
 		Font: &excelize.Font{
 			Bold: true,
-			Size: 12,
+			Size: 16,
+		},
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 设置表头样式（第三行）
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Bold: true,
+			Size: 11,
 		},
 		Alignment: &excelize.Alignment{
 			Horizontal: "center",
@@ -628,20 +712,11 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 			Color:   []string{"#E0E0E0"},
 			Pattern: 1,
 		},
-	})
-	if err != nil {
-		return nil, err
-	}
-
-	// 设置标题行样式（加大字体）
-	headerStyle, err := f.NewStyle(&excelize.Style{
-		Font: &excelize.Font{
-			Bold: true,
-			Size: 14,
-		},
-		Alignment: &excelize.Alignment{
-			Horizontal: "center",
-			Vertical:   "center",
+		Border: []excelize.Border{
+			{Type: "left", Color: "000000", Style: 1},
+			{Type: "top", Color: "000000", Style: 1},
+			{Type: "bottom", Color: "000000", Style: 1},
+			{Type: "right", Color: "000000", Style: 1},
 		},
 	})
 	if err != nil {
@@ -653,98 +728,167 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		Alignment: &excelize.Alignment{
 			Vertical: "center",
 		},
+		Border: []excelize.Border{
+			{Type: "left", Color: "000000", Style: 1},
+			{Type: "top", Color: "000000", Style: 1},
+			{Type: "bottom", Color: "000000", Style: 1},
+			{Type: "right", Color: "000000", Style: 1},
+		},
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	// 写入标题行（第一行合并居中）
-	exportTime := time.Now().Format("2006-01-02 15:04:05")
-	titleText := fmt.Sprintf("报价单号：%s    导出时间：%s", order.OrderNo, exportTime)
-	f.SetCellValue(sheetName, "A1", titleText)
-	f.MergeCell(sheetName, "A1", "J1")
-	f.SetCellStyle(sheetName, "A1", "J1", headerStyle)
-	f.SetRowHeight(sheetName, 1, 25)
+	// 计算总列数：序号 + 产品编号 + 产品名称 + 规格型号 + 自定义属性数量 + 单位 + 数量 + 单价 + 金额 + 税率 + 备注
+	totalCols := 11 + len(customAttrs) // 基础11列 + 自定义属性列
 
-	// 写入报价单基本信息（第2-3行）
-	f.SetCellValue(sheetName, "A2", "创建人：")
-	f.SetCellValue(sheetName, "B2", order.CreatedByName)
-	f.SetCellValue(sheetName, "D2", "创建时间：")
-	f.SetCellValue(sheetName, "E2", order.CreatedAt)
-	f.SetCellValue(sheetName, "A3", "备注：")
-	f.SetCellValue(sheetName, "B3", order.Remark)
-	f.MergeCell(sheetName, "B3", "J3")
+	// 第一行：合并单元格，居中显示"报价单"
+	lastCol, _ := excelize.ColumnNumberToName(totalCols)
+	f.SetCellValue(sheetName, "A1", "报价单")
+	f.MergeCell(sheetName, "A1", lastCol+"1")
+	f.SetCellStyle(sheetName, "A1", lastCol+"1", titleStyle)
+	f.SetRowHeight(sheetName, 1, 30)
 
-	// 写入表头（第5行）
-	headers := []string{"产品名称", "产品编号", "规格", "未税单价", "未税金额", "含税单价", "税率(%)", "数量", "工时(h)", "含税金额"}
-	for i, header := range headers {
-		cell, _ := excelize.CoordinatesToCellName(i+1, 5)
-		f.SetCellValue(sheetName, cell, header)
-		f.SetCellStyle(sheetName, cell, cell, titleStyle)
+	// 第二行：工程名称和编号
+	projectCodeText := order.ProjectCode
+	if projectCodeText == "" {
+		projectCodeText = "-"
 	}
+	f.SetCellValue(sheetName, "A2", fmt.Sprintf("工程名称：%s                           编号：%s", order.ProjectName, projectCodeText))
+	f.MergeCell(sheetName, "A2", lastCol+"2")
+	f.SetRowHeight(sheetName, 2, 20)
 
-	// 写入数据（从第6行开始）
-	row := 6
-	var totalAmount float64         // 含税总金额
-	var totalUntaxedAmount float64  // 未税总金额
-	var totalWorkHours float64
-	for _, item := range items {
-		// 含税金额
+	// 第三行：表头
+	headers := []string{"序号", "产品编号", "产品名称", "规格型号"}
+	// 添加自定义属性列
+	for _, attr := range customAttrs {
+		headers = append(headers, attr.AttrName)
+	}
+	// 添加固定列
+	headers = append(headers, "单位", "数量", "单价", "金额", "税率", "备注")
+
+	col := 1
+	for _, header := range headers {
+		cell, _ := excelize.CoordinatesToCellName(col, 3)
+		f.SetCellValue(sheetName, cell, header)
+		f.SetCellStyle(sheetName, cell, cell, headerStyle)
+		col++
+	}
+	f.SetRowHeight(sheetName, 3, 25)
+
+	// 写入数据（从第4行开始）
+	row := 4
+	var totalAmount float64
+	for idx, item := range enrichedItems {
+		col = 1
+
+		// 序号
+		cell, _ := excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, idx+1)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 产品编号
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.ProductCode)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 产品名称
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.ProductName)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 规格型号
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.Spec)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 自定义属性值
+		for _, attr := range customAttrs {
+			cell, _ = excelize.CoordinatesToCellName(col, row)
+			attrValue := item.CustomAttrs[attr.Id]
+			if attrValue == "" {
+				attrValue = "-"
+			}
+			f.SetCellValue(sheetName, cell, attrValue)
+			f.SetCellStyle(sheetName, cell, cell, dataStyle)
+			col++
+		}
+
+		// 单位
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.UnitName)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 数量
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.Quantity)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 单价
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.UnitPrice)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 金额
 		amount := item.UnitPrice * item.Quantity
 		totalAmount += amount
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, fmt.Sprintf("%.2f", amount))
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
 
-		// 计算未税单价和未税金额
-		var untaxedUnitPrice float64
-		var untaxedAmount float64
-		if item.TaxRate > 0 {
-			// 未税单价 = 含税单价 / (1 + 税率)
-			untaxedUnitPrice = item.UnitPrice / (1 + item.TaxRate)
-			untaxedAmount = untaxedUnitPrice * item.Quantity
-		} else {
-			// 如果没有税率，未税价格等于含税价格
-			untaxedUnitPrice = item.UnitPrice
-			untaxedAmount = amount
-		}
-		totalUntaxedAmount += untaxedAmount
-		totalWorkHours += item.WorkHoursTotal
+		// 税率（数值类型）
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.TaxRate)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
 
-		f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), item.ProductName)
-		f.SetCellValue(sheetName, fmt.Sprintf("B%d", row), item.ProductCode)
-		f.SetCellValue(sheetName, fmt.Sprintf("C%d", row), item.Spec)
-		f.SetCellValue(sheetName, fmt.Sprintf("D%d", row), fmt.Sprintf("%.2f", untaxedUnitPrice)) // 未税单价
-		f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", untaxedAmount))    // 未税金额
-		f.SetCellValue(sheetName, fmt.Sprintf("F%d", row), item.UnitPrice)             // 含税单价
-		f.SetCellValue(sheetName, fmt.Sprintf("G%d", row), item.TaxRate*100)           // 税率(%)
-		f.SetCellValue(sheetName, fmt.Sprintf("H%d", row), item.Quantity)              // 数量
-		f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), item.WorkHoursTotal)        // 工时
-		f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", amount))// 含税金额
+		// 备注
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, order.Remark)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
 
-		// 设置数据样式
-		for col := 1; col <= 10; col++ {
-			cell, _ := excelize.CoordinatesToCellName(col, row)
-			f.SetCellStyle(sheetName, cell, cell, dataStyle)
-		}
 		row++
 	}
 
-	// 写入合计行
-	f.SetCellValue(sheetName, fmt.Sprintf("A%d", row), "合计")
-	f.SetCellValue(sheetName, fmt.Sprintf("E%d", row), fmt.Sprintf("%.2f", totalUntaxedAmount)) // 未税总金额
-	f.SetCellValue(sheetName, fmt.Sprintf("I%d", row), fmt.Sprintf("%.2f", totalWorkHours))     // 总工时
-	f.SetCellValue(sheetName, fmt.Sprintf("J%d", row), fmt.Sprintf("%.2f", totalAmount))        // 含税总金额
-	f.SetCellStyle(sheetName, fmt.Sprintf("A%d", row), fmt.Sprintf("J%d", row), titleStyle)
-
 	// 设置列宽
-	f.SetColWidth(sheetName, "A", "A", 20)  // 产品名称
+	f.SetColWidth(sheetName, "A", "A", 8)   // 序号
 	f.SetColWidth(sheetName, "B", "B", 15)  // 产品编号
-	f.SetColWidth(sheetName, "C", "C", 20)  // 规格
-	f.SetColWidth(sheetName, "D", "D", 12)  // 未税单价
-	f.SetColWidth(sheetName, "E", "E", 12)  // 未税金额
-	f.SetColWidth(sheetName, "F", "F", 12)  // 含税单价
-	f.SetColWidth(sheetName, "G", "G", 12)  // 税率(%)
-	f.SetColWidth(sheetName, "H", "H", 10)  // 数量
-	f.SetColWidth(sheetName, "I", "I", 12)  // 工时(h)
-	f.SetColWidth(sheetName, "J", "J", 12)  // 含税金额
+	f.SetColWidth(sheetName, "C", "C", 20)  // 产品名称
+	f.SetColWidth(sheetName, "D", "D", 15)  // 规格型号
+
+	// 自定义属性列宽
+	startCol := 5
+	for i := 0; i < len(customAttrs); i++ {
+		colName, _ := excelize.ColumnNumberToName(startCol + i)
+		f.SetColWidth(sheetName, colName, colName, 12)
+	}
+
+	// 固定列宽
+	unitCol, _ := excelize.ColumnNumberToName(5 + len(customAttrs))
+	f.SetColWidth(sheetName, unitCol, unitCol, 10) // 单位
+
+	qtyCol, _ := excelize.ColumnNumberToName(6 + len(customAttrs))
+	f.SetColWidth(sheetName, qtyCol, qtyCol, 10) // 数量
+
+	priceCol, _ := excelize.ColumnNumberToName(7 + len(customAttrs))
+	f.SetColWidth(sheetName, priceCol, priceCol, 12) // 单价
+
+	amountCol, _ := excelize.ColumnNumberToName(8 + len(customAttrs))
+	f.SetColWidth(sheetName, amountCol, amountCol, 12) // 金额
+
+	taxCol, _ := excelize.ColumnNumberToName(9 + len(customAttrs))
+	f.SetColWidth(sheetName, taxCol, taxCol, 10) // 税率
+
+	remarkCol, _ := excelize.ColumnNumberToName(10 + len(customAttrs))
+	f.SetColWidth(sheetName, remarkCol, remarkCol, 20) // 备注
 
 	// 获取HTTP请求对象
 	r := ghttp.RequestFromCtx(ctx)
@@ -753,7 +897,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	}
 
 	// 设置响应头
-	fileName := fmt.Sprintf("报价单明细_%s.xlsx", order.OrderNo)
+	fileName := fmt.Sprintf("报价单_%s_%s.xlsx", order.ProjectName, order.OrderNo)
 	r.Response.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 	r.Response.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", fileName))
 

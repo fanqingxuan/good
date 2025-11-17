@@ -8,7 +8,8 @@
       "Bash(mysql:*)",
       "Bash(cat:*)",
       "Bash(go get:*)",
-      "Bash(lsof:*)"
+      "Bash(lsof:*)",
+      "Bash(ps:*)"
     ],
     "deny": [],
     "ask": []
