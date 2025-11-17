@@ -9,7 +9,9 @@
       "Bash(cat:*)",
       "Bash(go get:*)",
       "Bash(lsof:*)",
-      "Bash(ps:*)"
+      "Bash(ps:*)",
+      "Bash(kill:*)",
+      "Bash(xargs kill:*)"
     ],
     "deny": [],
     "ask": []

@@ -117,7 +117,7 @@
           <span>{{ row.abandonedAt || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="260" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="360" class-name="small-padding fixed-width">
         <template slot-scope="{row}">
           <el-button v-if="row.status === 1" type="primary" size="mini" @click="handleUpdate(row)">
             编辑
@@ -126,7 +126,10 @@
             废弃
           </el-button>
           <el-button size="mini" type="success" @click="handleExport(row)">
-            导出明细
+            导出Excel
+          </el-button>
+          <el-button size="mini" type="warning" @click="handleExportPdf(row)">
+            导出PDF
           </el-button>
         </template>
       </el-table-column>
@@ -938,6 +941,35 @@ export default {
         .catch(error => {
           console.error('导出失败:', error)
           this.$message.error('导出失败')
+        })
+    },
+    handleExportPdf(row) {
+      // 导出PDF
+      const baseURL = process.env.VUE_APP_BASE_API || '/api/v1'
+      const token = this.$store.getters.token
+      const url = `${baseURL}/order/export-pdf?id=${row.id}`
+
+      // 使用fetch下载PDF
+      fetch(url, {
+        method: 'GET',
+        headers: {
+          'Admin-Token': token
+        }
+      })
+        .then(response => response.blob())
+        .then(blob => {
+          const url = window.URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = `报价单_${row.projectName}_${row.orderNo}.pdf`
+          document.body.appendChild(a)
+          a.click()
+          window.URL.revokeObjectURL(url)
+          document.body.removeChild(a)
+        })
+        .catch(error => {
+          console.error('导出PDF失败:', error)
+          this.$message.error('导出PDF失败')
         })
     }
   }

@@ -113,3 +113,12 @@ type OrderExportReq struct {
 
 type OrderExportRes struct {
 }
+
+// 导出报价单明细为PDF请求
+type OrderExportPdfReq struct {
+	g.Meta `path:"/order/export-pdf" tags:"Order" method:"get" summary:"导出报价单明细为PDF"`
+	Id     uint `json:"id" v:"required" dc:"报价单ID"`
+}
+
+type OrderExportPdfRes struct {
+}
