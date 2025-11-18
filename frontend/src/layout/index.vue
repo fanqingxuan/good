@@ -1,6 +1,9 @@
 <template>
   <div class="app-wrapper">
-    <div class="sidebar-container">
+    <!-- Mobile overlay -->
+    <div class="mobile-mask" v-if="isMobile && isMobileMenuOpen" @click="hideMobileSidebar"></div>
+
+    <div class="sidebar-container" :class="{ 'is-collapse': isCollapse && !isMobile, 'mobile-open': isMobileMenuOpen }">
       <el-menu
         :default-active="activeMenu"
         :background-color="'#001529'"
@@ -8,13 +11,14 @@
         :active-text-color="'#1890ff'"
         mode="vertical"
         router
+        :collapse="isCollapse && !isMobile"
         class="sidebar-menu"
       >
         <div class="logo-container">
           <div class="logo-icon">
             <i class="el-icon-s-goods"></i>
           </div>
-          <h1 class="sidebar-title">产品管理系统</h1>
+          <h1 class="sidebar-title" v-show="!isCollapse">产品管理系统</h1>
         </div>
 
         <el-menu-item index="/dashboard" class="menu-item-custom">
@@ -54,9 +58,13 @@
       </el-menu>
     </div>
 
-    <div class="main-container">
+    <div class="main-container" :class="{ 'is-collapse': isCollapse && !isMobile }">
       <div class="navbar">
         <div class="navbar-left">
+          <div class="hamburger-container" @click="toggleSideBar">
+            <i class="el-icon-s-fold hamburger-icon" v-if="!isCollapse || isMobile"></i>
+            <i class="el-icon-s-unfold hamburger-icon" v-else></i>
+          </div>
           <el-breadcrumb separator="/">
             <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
             <el-breadcrumb-item v-if="currentRouteName">{{ currentRouteName }}</el-breadcrumb-item>
@@ -102,6 +110,13 @@ export default {
   components: {
     AppMain
   },
+  data() {
+    return {
+      isCollapse: false,
+      isMobile: false,
+      isMobileMenuOpen: false
+    }
+  },
   computed: {
     activeMenu() {
       const route = this.$route
@@ -117,10 +132,41 @@ export default {
     }
   },
   methods: {
+    toggleSideBar() {
+      if (this.isMobile) {
+        this.isMobileMenuOpen = !this.isMobileMenuOpen
+      } else {
+        this.isCollapse = !this.isCollapse
+      }
+    },
+    hideMobileSidebar() {
+      if (this.isMobile) {
+        this.isMobileMenuOpen = false
+      }
+    },
+    handleResize() {
+      const wasMobile = this.isMobile
+      this.isMobile = window.innerWidth <= 768
+
+      if (this.isMobile && !wasMobile) {
+        // Switched to mobile view
+        this.isMobileMenuOpen = false
+      } else if (!this.isMobile && wasMobile) {
+        // Switched to desktop view
+        this.isCollapse = false
+      }
+    },
     async logout() {
       await this.$store.dispatch('user/logout')
       this.$router.push(`/login?redirect=${this.$route.fullPath}`)
     }
+  },
+  mounted() {
+    this.handleResize()
+    window.addEventListener('resize', this.handleResize)
+  },
+  beforeDestroy() {
+    window.removeEventListener('resize', this.handleResize)
   }
 }
 </script>
@@ -134,6 +180,20 @@ export default {
   width: 100%;
 }
 
+.mobile-mask {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.3);
+  z-index: 999;
+
+  @media screen and (min-width: 769px) {
+    display: none;
+  }
+}
+
 .sidebar-container {
   width: $sideBarWidth;
   background-color: $menuBg;
@@ -145,6 +205,11 @@ export default {
   z-index: 1001;
   overflow: hidden;
   box-shadow: 2px 0 8px rgba(0, 0, 0, 0.15);
+  transition: width 0.28s;
+
+  &.is-collapse {
+    width: $sideBarCollapseWidth;
+  }
 
   .logo-container {
     width: 100%;
@@ -187,6 +252,7 @@ export default {
     border: none;
     height: calc(100% - 70px);
     overflow-y: auto;
+    transition: all 0.28s;
 
     &::-webkit-scrollbar {
       width: 6px;
@@ -195,6 +261,24 @@ export default {
     &::-webkit-scrollbar-thumb {
       background: rgba(255, 255, 255, 0.2);
       border-radius: 3px;
+    }
+
+    // Collapsed menu styles
+    &.el-menu--collapse {
+      width: $sideBarCollapseWidth;
+
+      .menu-item-content {
+        padding: 0;
+        justify-content: center;
+      }
+
+      .menu-text {
+        display: none;
+      }
+
+      .menu-icon {
+        margin: 0;
+      }
     }
   }
 
@@ -261,6 +345,10 @@ export default {
   margin-left: $sideBarWidth;
   position: relative;
   background-color: $bg-color;
+
+  &.is-collapse {
+    margin-left: $sideBarCollapseWidth;
+  }
 }
 
 .navbar {
@@ -277,6 +365,29 @@ export default {
 
   .navbar-left {
     flex: 1;
+    display: flex;
+    align-items: center;
+
+    .hamburger-container {
+      padding: 0 15px;
+      cursor: pointer;
+      transition: background 0.3s;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      margin-right: 15px;
+
+      &:hover {
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 4px;
+      }
+
+      .hamburger-icon {
+        font-size: 20px;
+        color: $text-regular;
+        transition: all 0.3s;
+      }
+    }
 
     ::v-deep .el-breadcrumb {
       font-size: 14px;
@@ -368,6 +479,64 @@ export default {
     &:hover {
       background-color: #f5f7fa;
       color: $primary-color;
+    }
+  }
+}
+
+// Responsive behavior
+@media screen and (max-width: 768px) {
+  .sidebar-container {
+    transform: translateX(-100%);
+    transition: transform 0.28s;
+    width: $sideBarWidth;
+
+    &.mobile-open {
+      transform: translateX(0);
+    }
+
+    .sidebar-menu {
+      width: 100% !important;
+    }
+  }
+
+  .main-container {
+    margin-left: 0 !important;
+  }
+
+  .navbar {
+    padding-left: 15px;
+    padding-right: 15px;
+
+    .hamburger-container {
+      margin-right: 10px;
+
+      .hamburger-icon {
+        font-size: 22px;
+      }
+    }
+
+    .navbar-left {
+      ::v-deep .el-breadcrumb {
+        display: none;
+      }
+    }
+
+    .navbar-right {
+      .user-name {
+        display: none;
+      }
+    }
+  }
+}
+
+@media screen and (max-width: 1024px) and (min-width: 769px) {
+  .sidebar-container.is-collapse {
+    width: $sideBarCollapseWidth;
+
+    .logo-container {
+      .sidebar-title {
+        display: none;
+      }
     }
   }
 }
