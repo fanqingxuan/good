@@ -21,5 +21,6 @@ func GetInitials(s string) string {
 	}
 
 	result := pinyin.Slug(s, args)
-	return result
+	// 移除连字符，只保留连续的字母
+	return strings.ReplaceAll(result, "-", "")
 }

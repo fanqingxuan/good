@@ -12,7 +12,8 @@
       "Bash(ps:*)",
       "Bash(kill:*)",
       "Bash(xargs kill:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(make:*)"
     ],
     "deny": [],
     "ask": []
