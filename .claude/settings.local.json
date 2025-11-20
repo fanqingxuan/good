@@ -13,7 +13,8 @@
       "Bash(kill:*)",
       "Bash(xargs kill:*)",
       "Bash(npm run build:*)",
-      "Bash(make:*)"
+      "Bash(make:*)",
+      "Bash(chmod:*)"
     ],
     "deny": [],
     "ask": []
