@@ -528,8 +528,49 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 
 	// 解析表头
 	headers := rows[0]
-	if len(headers) < 9 {
+	if len(headers) < 8 {
 		return nil, gerror.New("Excel模板格式不正确，请使用下载的模板")
+	}
+
+	// 构建期望的表头（与模板一致）
+	expectedHeaders := []string{
+		"产品ID", "产品名称*", "产品编号", "单位", "规格",
+		"含税价格", "税点", "工时",
+	}
+
+	// 获取所有自定义属性，构建完整的期望表头
+	var customAttrsForValidation []struct {
+		Id       uint   `json:"id"`
+		AttrName string `json:"attr_name"`
+	}
+	err = g.DB().Model("custom_attr").
+		Fields("id, attr_name").
+		Where("status", 1).
+		OrderAsc("sort_order").
+		Scan(&customAttrsForValidation)
+	if err != nil {
+		return nil, err
+	}
+
+	// 添加自定义属性到期望表头
+	for _, attr := range customAttrsForValidation {
+		expectedHeaders = append(expectedHeaders, attr.AttrName)
+	}
+
+	// 验证表头数量
+	if len(headers) != len(expectedHeaders) {
+		return nil, gerror.New(fmt.Sprintf("Excel列数不正确，期望%d列，实际%d列，请使用最新下载的模板", len(expectedHeaders), len(headers)))
+	}
+
+	// 验证表头内容和顺序
+	for i, expected := range expectedHeaders {
+		if i >= len(headers) {
+			return nil, gerror.New(fmt.Sprintf("Excel表头不完整，缺少第%d列：%s", i+1, expected))
+		}
+		actual := strings.TrimSpace(headers[i])
+		if actual != expected {
+			return nil, gerror.New(fmt.Sprintf("Excel第%d列表头不正确，期望「%s」，实际为「%s」，请使用下载的模板", i+1, expected, actual))
+		}
 	}
 
 	// 获取所有自定义属性
