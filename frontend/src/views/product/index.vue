@@ -25,6 +25,14 @@
       >
         新增产品
       </el-button>
+      <el-button
+        class="filter-item"
+        type="success"
+        icon="el-icon-upload2"
+        @click="handleImport"
+      >
+        导入产品
+      </el-button>
     </div>
 
     <el-table
@@ -230,11 +238,87 @@
         </el-button>
       </div>
     </el-dialog>
+
+    <!-- 导入对话框 -->
+    <el-dialog title="导入产品" :visible.sync="importDialogVisible" width="600px">
+      <div style="margin-bottom: 20px;">
+        <el-alert
+          title="导入说明"
+          type="info"
+          :closable="false"
+          style="margin-bottom: 15px;"
+        >
+          <div slot="title">
+            <div>1. 请先下载导入模板</div>
+            <div>2. 第一列"产品ID"为空则新增，填写则更新</div>
+            <div>3. 产品名称必填且系统内唯一</div>
+            <div>4. 单位需填写系统中存在的单位名称</div>
+          </div>
+        </el-alert>
+        <el-button
+          type="primary"
+          icon="el-icon-download"
+          @click="handleDownloadTemplate"
+          style="width: 100%;"
+        >
+          下载导入模板
+        </el-button>
+      </div>
+
+      <el-upload
+        ref="upload"
+        class="upload-demo"
+        drag
+        action="#"
+        :auto-upload="false"
+        :on-change="handleFileChange"
+        :file-list="fileList"
+        :limit="1"
+        accept=".xlsx,.xls"
+      >
+        <i class="el-icon-upload" />
+        <div class="el-upload__text">将Excel文件拖到此处，或<em>点击上传</em></div>
+        <div class="el-upload__tip" slot="tip">只能上传 xlsx/xls 文件</div>
+      </el-upload>
+
+      <!-- 导入结果 -->
+      <div v-if="importResult" style="margin-top: 20px;">
+        <el-alert
+          :title="`导入完成：成功 ${importResult.successCount} 条，失败 ${importResult.failCount} 条`"
+          :type="importResult.failCount > 0 ? 'warning' : 'success'"
+          :closable="false"
+        />
+        <div v-if="importResult.errors && importResult.errors.length > 0" style="margin-top: 10px; max-height: 300px; overflow-y: auto;">
+          <el-tag
+            v-for="(error, index) in importResult.errors"
+            :key="index"
+            type="danger"
+            style="margin: 5px; display: block;"
+          >
+            {{ error }}
+          </el-tag>
+        </div>
+      </div>
+
+      <div slot="footer" class="dialog-footer">
+        <el-button @click="closeImportDialog">
+          取消
+        </el-button>
+        <el-button
+          type="primary"
+          :loading="importLoading"
+          :disabled="fileList.length === 0"
+          @click="handleUpload"
+        >
+          开始导入
+        </el-button>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
 <script>
-import { getProductList, createProduct, updateProduct, deleteProduct, getProductDetail } from '@/api/product'
+import { getProductList, createProduct, updateProduct, deleteProduct, getProductDetail, downloadTemplate, importProduct } from '@/api/product'
 import { getCustomAttrList } from '@/api/custom-attr'
 import { getUnitList } from '@/api/unit'
 import Pagination from '@/components/Pagination'
@@ -275,7 +359,11 @@ export default {
       rules: {
         name: [{ required: true, message: '产品名称必填', trigger: 'blur' }],
         unitId: [{ required: true, message: '请选择单位', trigger: 'change' }]
-      }
+      },
+      importDialogVisible: false,
+      importLoading: false,
+      fileList: [],
+      importResult: null
     }
   },
   created() {
@@ -442,6 +530,97 @@ export default {
           this.getList()
         })
       })
+    },
+    // 导入相关方法
+    handleImport() {
+      this.importDialogVisible = true
+      this.fileList = []
+      this.importResult = null
+    },
+    handleDownloadTemplate() {
+      downloadTemplate().then(response => {
+        const blob = new Blob([response], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        const link = document.createElement('a')
+        link.href = window.URL.createObjectURL(blob)
+        link.download = 'product_import_template.xlsx'
+        link.click()
+        window.URL.revokeObjectURL(link.href)
+        this.$message({
+          message: '模板下载成功',
+          type: 'success'
+        })
+      }).catch(error => {
+        console.error('下载模板失败:', error)
+        this.$message({
+          message: '模板下载失败',
+          type: 'error'
+        })
+      })
+    },
+    handleFileChange(file, fileList) {
+      this.fileList = fileList
+      this.importResult = null
+    },
+    handleUpload() {
+      if (this.fileList.length === 0) {
+        this.$message({
+          message: '请选择要上传的文件',
+          type: 'warning'
+        })
+        return
+      }
+
+      const formData = new FormData()
+      formData.append('file', this.fileList[0].raw)
+
+      this.importLoading = true
+      importProduct(formData).then(response => {
+        this.importResult = response
+        this.importLoading = false
+
+        // 由于采用事务机制，要么全部成功，要么全部失败
+        if (response.successCount > 0 && response.failCount === 0) {
+          // 全部成功
+          this.$message({
+            message: `导入成功！共导入 ${response.successCount} 条数据`,
+            type: 'success',
+            duration: 3000
+          })
+          // 延迟关闭对话框，让用户看到成功消息
+          setTimeout(() => {
+            this.closeImportDialog()
+          }, 1500)
+          // 刷新列表
+          this.getList()
+        } else {
+          // 导入失败（事务回滚，无数据导入）
+          this.$message({
+            message: response.errors && response.errors.length > 0
+              ? response.errors[0]
+              : '导入失败，请检查数据格式',
+            type: 'error',
+            duration: 5000
+          })
+        }
+      }).catch(error => {
+        console.error('导入失败:', error)
+        this.importLoading = false
+        this.importResult = null
+        this.$message({
+          message: error.message || '导入失败',
+          type: 'error'
+        })
+      })
+    },
+    closeImportDialog() {
+      this.importDialogVisible = false
+      this.fileList = []
+      this.importResult = null
+      if (this.$refs.upload) {
+        this.$refs.upload.clearFiles()
+      }
     }
   }
 }

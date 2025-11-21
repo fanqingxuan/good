@@ -102,3 +102,22 @@ type ProductDeleteReq struct {
 
 type ProductDeleteRes struct {
 }
+
+// 下载导入模板请求
+type ProductImportTemplateReq struct {
+	g.Meta `path:"/product/import-template" tags:"Product" method:"get" summary:"下载产品导入模板"`
+}
+
+type ProductImportTemplateRes struct {
+}
+
+// 导入产品请求
+type ProductImportReq struct {
+	g.Meta `path:"/product/import" tags:"Product" method:"post" summary:"导入产品" mime:"multipart/form-data"`
+}
+
+type ProductImportRes struct {
+	SuccessCount int      `json:"successCount" dc:"成功数量"`
+	FailCount    int      `json:"failCount" dc:"失败数量"`
+	Errors       []string `json:"errors" dc:"错误信息列表"`
+}

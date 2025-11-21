@@ -2,10 +2,14 @@ package product
 
 import (
 	"context"
+	"fmt"
+	"strconv"
+	"strings"
 
 	"github.com/gogf/gf/v2/database/gdb"
 	"github.com/gogf/gf/v2/errors/gerror"
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/xuri/excelize/v2"
 
 	"demo/api/product/v1"
 	"demo/internal/util/pinyin"
@@ -339,3 +343,508 @@ func (c *ControllerV1) Delete(ctx context.Context, req *v1.ProductDeleteReq) (re
 
 	return res, nil
 }
+
+// ImportTemplate 下载产品导入模板
+func (c *ControllerV1) ImportTemplate(ctx context.Context, req *v1.ProductImportTemplateReq) (res *v1.ProductImportTemplateRes, err error) {
+	res = &v1.ProductImportTemplateRes{}
+
+	// 获取所有有效的自定义属性
+	var customAttrs []struct {
+		Id       uint   `json:"id"`
+		AttrName string `json:"attr_name"`
+		AttrType string `json:"attr_type"`
+	}
+	err = g.DB().Model("custom_attr").
+		Fields("id, attr_name, attr_type").
+		Where("status", 1).
+		OrderAsc("sort_order").
+		Scan(&customAttrs)
+	if err != nil {
+		return nil, err
+	}
+
+	// 创建Excel文件
+	f := excelize.NewFile()
+	defer func() {
+		if err := f.Close(); err != nil {
+			g.Log().Error(ctx, err)
+		}
+	}()
+
+	sheetName := "产品导入模板"
+	index, err := f.NewSheet(sheetName)
+	if err != nil {
+		return nil, err
+	}
+	f.SetActiveSheet(index)
+	f.DeleteSheet("Sheet1")
+
+	// 设置表头样式
+	headerStyle, err := f.NewStyle(&excelize.Style{
+		Alignment: &excelize.Alignment{
+			Horizontal: "center",
+			Vertical:   "center",
+		},
+		Fill: excelize.Fill{
+			Type:    "pattern",
+			Color:   []string{"#4472C4"},
+			Pattern: 1,
+		},
+		Font: &excelize.Font{
+			Bold:  true,
+			Size:  11,
+			Color: "#FFFFFF",
+		},
+		Border: []excelize.Border{
+			{Type: "left", Color: "000000", Style: 1},
+			{Type: "top", Color: "000000", Style: 1},
+			{Type: "bottom", Color: "000000", Style: 1},
+			{Type: "right", Color: "000000", Style: 1},
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 设置说明文字样式
+	noteStyle, err := f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Size:  10,
+			Color: "#FF0000",
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建表头
+	headers := []string{
+		"产品ID", "产品名称*", "产品编号", "单位", "规格",
+		"含税价格", "税点", "工时",
+	}
+	// 添加自定义属性列
+	for _, attr := range customAttrs {
+		headers = append(headers, attr.AttrName)
+	}
+
+	// 写入表头
+	col := 1
+	for _, header := range headers {
+		cell, _ := excelize.CoordinatesToCellName(col, 1)
+		f.SetCellValue(sheetName, cell, header)
+		f.SetCellStyle(sheetName, cell, cell, headerStyle)
+		// 设置列宽
+		colName, _ := excelize.ColumnNumberToName(col)
+		f.SetColWidth(sheetName, colName, colName, 15)
+		col++
+	}
+	f.SetRowHeight(sheetName, 1, 25)
+
+	// 写入说明行（第二行）
+	f.SetCellValue(sheetName, "A2", "说明：")
+	f.SetCellStyle(sheetName, "A2", "A2", noteStyle)
+	f.SetCellValue(sheetName, "B2", "产品ID为空则新增，填写则更新对应产品；产品名称必填且系统内唯一；单位填写单位名称")
+	lastCol, _ := excelize.ColumnNumberToName(len(headers))
+	f.MergeCell(sheetName, "B2", lastCol+"2")
+
+	// 写入示例数据（第三行）
+	sampleData := []interface{}{
+		"", "示例产品名称", "P001", "个", "10*20*30",
+		100.00, 13.00, 2.50,
+	}
+	// 自定义属性示例
+	for range customAttrs {
+		sampleData = append(sampleData, "示例值")
+	}
+
+	col = 1
+	for _, value := range sampleData {
+		cell, _ := excelize.CoordinatesToCellName(col, 3)
+		f.SetCellValue(sheetName, cell, value)
+		col++
+	}
+
+	// 保存到response
+	r := g.RequestFromCtx(ctx)
+	r.Response.Header().Set("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+	r.Response.Header().Set("Content-Disposition", "attachment; filename=product_import_template.xlsx")
+	r.Response.Header().Set("Content-Transfer-Encoding", "binary")
+
+	buf, err := f.WriteToBuffer()
+	if err != nil {
+		return nil, err
+	}
+
+	r.Response.Write(buf.Bytes())
+
+	return res, nil
+}
+
+// Import 导入产品
+func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (res *v1.ProductImportRes, err error) {
+	res = &v1.ProductImportRes{
+		Errors: make([]string, 0),
+	}
+
+	r := g.RequestFromCtx(ctx)
+	file := r.GetUploadFile("file")
+	if file == nil {
+		return nil, gerror.New("请上传文件")
+	}
+
+	// 读取Excel文件
+	fileReader, err := file.Open()
+	if err != nil {
+		return nil, gerror.New("文件打开失败: " + err.Error())
+	}
+	defer fileReader.Close()
+
+	f, err := excelize.OpenReader(fileReader)
+	if err != nil {
+		return nil, gerror.New("文件读取失败: " + err.Error())
+	}
+	defer func() {
+		if err := f.Close(); err != nil {
+			g.Log().Error(ctx, err)
+		}
+	}()
+
+	// 获取第一个sheet
+	sheets := f.GetSheetList()
+	if len(sheets) == 0 {
+		return nil, gerror.New("Excel文件无有效工作表")
+	}
+	sheetName := sheets[0]
+
+	// 读取所有行
+	rows, err := f.GetRows(sheetName)
+	if err != nil {
+		return nil, gerror.New("读取数据失败: " + err.Error())
+	}
+
+	if len(rows) < 2 {
+		return nil, gerror.New("Excel文件无有效数据")
+	}
+
+	// 解析表头
+	headers := rows[0]
+	if len(headers) < 9 {
+		return nil, gerror.New("Excel模板格式不正确，请使用下载的模板")
+	}
+
+	// 获取所有自定义属性
+	var customAttrs []struct {
+		Id       uint   `json:"id"`
+		AttrName string `json:"attr_name"`
+	}
+	err = g.DB().Model("custom_attr").
+		Fields("id, attr_name").
+		Where("status", 1).
+		OrderAsc("sort_order").
+		Scan(&customAttrs)
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建自定义属性名称到ID的映射
+	attrNameToId := make(map[string]uint)
+	for _, attr := range customAttrs {
+		attrNameToId[attr.AttrName] = attr.Id
+	}
+
+	// 获取所有单位
+	var units []struct {
+		Id   uint   `json:"id"`
+		Name string `json:"name"`
+	}
+	err = g.DB().Model("unit").
+		Fields("id, name").
+		Where("status", 1).
+		Scan(&units)
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建单位名称到ID的映射
+	unitNameToId := make(map[string]uint)
+	for _, unit := range units {
+		unitNameToId[unit.Name] = unit.Id
+	}
+
+	// 跳过表头和说明行
+	// 第1行：表头
+	// 第2行：说明（如果存在）
+	// 第3行开始：数据行（如果是"示例产品名称"则跳过）
+	startRow := 1 // 跳过表头
+	if len(rows) > 2 && strings.Contains(fmt.Sprint(rows[1]), "说明") {
+		startRow = 2 // 跳过说明行
+	}
+
+	// 第一阶段：验证所有数据，收集所有错误
+	type ImportRow struct {
+		rowNum      int
+		productId   uint
+		productName string
+		productCode string
+		unitId      uint
+		spec        string
+		taxPrice    float64
+		taxRate     float64
+		workHours   float64
+		customAttrs []struct {
+			attrId    uint
+			attrValue string
+		}
+	}
+	var validRows []ImportRow
+
+	for i := startRow; i < len(rows); i++ {
+		row := rows[i]
+		rowNum := i + 1
+
+		// 跳过空行
+		if len(row) == 0 || (len(row) > 1 && row[1] == "") {
+			continue
+		}
+
+		// 跳过示例数据行
+		if len(row) > 1 && strings.TrimSpace(row[1]) == "示例产品名称" {
+			continue
+		}
+
+		var importRow ImportRow
+		importRow.rowNum = rowNum
+		hasError := false
+
+		// 解析产品ID
+		var productId uint
+		if len(row) > 0 && row[0] != "" {
+			id, err := strconv.ParseUint(row[0], 10, 64)
+			if err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品ID格式错误", rowNum))
+				hasError = true
+			} else {
+				productId = uint(id)
+			}
+		}
+		importRow.productId = productId
+
+		// 产品名称（必填）
+		if len(row) < 2 || row[1] == "" {
+			res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品名称不能为空", rowNum))
+			hasError = true
+			continue
+		}
+		productName := strings.TrimSpace(row[1])
+		importRow.productName = productName
+
+		// 产品编号
+		if len(row) > 2 {
+			importRow.productCode = strings.TrimSpace(row[2])
+		}
+
+		// 单位
+		var unitId uint
+		if len(row) > 3 && row[3] != "" {
+			unitName := strings.TrimSpace(row[3])
+			if id, ok := unitNameToId[unitName]; ok {
+				unitId = id
+			} else {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 单位'%s'不存在", rowNum, unitName))
+				hasError = true
+			}
+		}
+		importRow.unitId = unitId
+
+		// 规格
+		if len(row) > 4 {
+			importRow.spec = strings.TrimSpace(row[4])
+		}
+
+		// 含税价格
+		if len(row) > 5 && row[5] != "" {
+			price, err := strconv.ParseFloat(row[5], 64)
+			if err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 含税价格格式错误", rowNum))
+				hasError = true
+			} else {
+				importRow.taxPrice = price
+			}
+		}
+
+		// 税点
+		if len(row) > 6 && row[6] != "" {
+			rate, err := strconv.ParseFloat(row[6], 64)
+			if err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 税点格式错误", rowNum))
+				hasError = true
+			} else {
+				importRow.taxRate = rate
+			}
+		}
+
+		// 工时
+		if len(row) > 7 && row[7] != "" {
+			hours, err := strconv.ParseFloat(row[7], 64)
+			if err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 工时格式错误", rowNum))
+				hasError = true
+			} else {
+				importRow.workHours = hours
+			}
+		}
+
+		// 自定义属性
+		for j := 8; j < len(row) && j < len(headers); j++ {
+			attrName := headers[j]
+			attrValue := strings.TrimSpace(row[j])
+
+			if attrValue != "" {
+				if attrId, ok := attrNameToId[attrName]; ok {
+					importRow.customAttrs = append(importRow.customAttrs, struct {
+						attrId    uint
+						attrValue string
+					}{attrId, attrValue})
+				}
+			}
+		}
+
+		if !hasError {
+			validRows = append(validRows, importRow)
+		}
+	}
+
+	// 如果有任何验证错误，直接返回，不执行导入
+	if len(res.Errors) > 0 {
+		res.FailCount = len(res.Errors)
+		return res, nil
+	}
+
+	// 第二阶段：在事务中检查唯一性并导入数据
+	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
+		for _, importRow := range validRows {
+			// 检查产品名称唯一性
+			if importRow.productId == 0 {
+				count, err := tx.Model("product").
+					Where("name", importRow.productName).
+					Where("status", 1).
+					Count()
+				if err != nil {
+					return err
+				}
+				if count > 0 {
+					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品名称'%s'已存在", importRow.rowNum, importRow.productName))
+					res.FailCount++
+					return gerror.New(fmt.Sprintf("第%d行: 产品名称'%s'已存在", importRow.rowNum, importRow.productName))
+				}
+			}
+
+			if importRow.productId > 0 {
+				count, err := tx.Model("product").
+					Where("name", importRow.productName).
+					Where("id != ?", importRow.productId).
+					Where("status", 1).
+					Count()
+				if err != nil {
+					return err
+				}
+				if count > 0 {
+					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品名称'%s'已被其他产品使用", importRow.rowNum, importRow.productName))
+					res.FailCount++
+					return gerror.New(fmt.Sprintf("第%d行: 产品名称'%s'已被其他产品使用", importRow.rowNum, importRow.productName))
+				}
+			}
+
+			// 生成拼音
+			pinyinStr := pinyin.GetInitials(importRow.productName)
+
+			// 新增或更新产品
+			if importRow.productId == 0 {
+				// 新增
+				result, err := tx.Model("product").Data(g.Map{
+					"name":       importRow.productName,
+					"pinyin":     pinyinStr,
+					"code":       importRow.productCode,
+					"unit_id":    importRow.unitId,
+					"spec":       importRow.spec,
+					"tax_price":  importRow.taxPrice,
+					"tax_rate":   importRow.taxRate,
+					"work_hours": importRow.workHours,
+					"is_system":  1,
+					"status":     1,
+				}).Insert()
+				if err != nil {
+					return err
+				}
+
+				id, err := result.LastInsertId()
+				if err != nil {
+					return err
+				}
+				importRow.productId = uint(id)
+			} else {
+				// 更新 - 先检查产品是否存在
+				count, err := tx.Model("product").
+					Where("id", importRow.productId).
+					Where("status", 1).
+					Count()
+				if err != nil {
+					return err
+				}
+				if count == 0 {
+					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品ID %d 不存在", importRow.rowNum, importRow.productId))
+					res.FailCount++
+					return gerror.New(fmt.Sprintf("第%d行: 产品ID %d 不存在", importRow.rowNum, importRow.productId))
+				}
+
+				_, err = tx.Model("product").
+					Where("id", importRow.productId).
+					Data(g.Map{
+						"name":       importRow.productName,
+						"pinyin":     pinyinStr,
+						"code":       importRow.productCode,
+						"unit_id":    importRow.unitId,
+						"spec":       importRow.spec,
+						"tax_price":  importRow.taxPrice,
+						"tax_rate":   importRow.taxRate,
+						"work_hours": importRow.workHours,
+						"is_system":  1,
+					}).Update()
+				if err != nil {
+					return err
+				}
+
+				// 删除旧的自定义属性值
+				_, err = tx.Model("product_custom_attr_value").
+					Where("product_id", importRow.productId).
+					Delete()
+				if err != nil {
+					return err
+				}
+			}
+
+			// 插入自定义属性值
+			for _, attr := range importRow.customAttrs {
+				_, err := tx.Model("product_custom_attr_value").Data(g.Map{
+					"product_id": importRow.productId,
+					"attr_id":    attr.attrId,
+					"attr_value": attr.attrValue,
+				}).Insert()
+				if err != nil {
+					return err
+				}
+			}
+
+			res.SuccessCount++
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+

@@ -39,3 +39,22 @@ export function deleteProduct(data) {
     data
   })
 }
+
+export function downloadTemplate() {
+  return request({
+    url: '/product/import-template',
+    method: 'get',
+    responseType: 'blob'
+  })
+}
+
+export function importProduct(data) {
+  return request({
+    url: '/product/import',
+    method: 'post',
+    data,
+    headers: {
+      'Content-Type': 'multipart/form-data'
+    }
+  })
+}
