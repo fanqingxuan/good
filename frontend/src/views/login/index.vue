@@ -306,11 +306,19 @@ export default {
       color: #95a5a6;
     }
 
+    ::v-deep .el-input__suffix {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      right: 15px;
+    }
+
     .password-toggle {
       cursor: pointer;
       color: #95a5a6;
       font-size: 18px;
       transition: color 0.3s;
+      line-height: 1;
 
       &:hover {
         color: #1890ff;
