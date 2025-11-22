@@ -464,7 +464,8 @@ export default {
       productSelectQuery: {
         page: 1,
         size: 10,
-        keyword: ''
+        keyword: '',
+        forSelection: 1 // 用于报价单选择产品场景，显示所有产品
       },
       selectedProducts: [],
       customAttrsForSelect: [],
@@ -517,7 +518,7 @@ export default {
     },
     getProductOptions(keyword = '') {
       this.productSearchLoading = true
-      getProductList({ page: 1, size: 100, keyword: keyword }).then(response => {
+      getProductList({ page: 1, size: 100, keyword: keyword, forSelection: 1 }).then(response => {
         this.productOptions = response.list
         this.productSearchLoading = false
       }).catch(() => {

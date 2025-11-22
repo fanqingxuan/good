@@ -11,7 +11,7 @@
     </div>
 
     <el-row :gutter="20" class="stats-row">
-      <el-col :xs="12" :sm="12" :md="8">
+      <el-col :xs="12" :sm="12" :md="8" v-if="hasProductAccess">
         <div class="stat-card stat-card-success" v-loading="loading">
           <div class="stat-icon">
             <i class="el-icon-goods"></i>
@@ -35,7 +35,7 @@
         </div>
       </el-col>
 
-      <el-col :xs="12" :sm="12" :md="8">
+      <el-col :xs="12" :sm="12" :md="8" v-if="hasUserAccess">
         <div class="stat-card stat-card-info" v-loading="loading">
           <div class="stat-icon">
             <i class="el-icon-user"></i>
@@ -49,7 +49,7 @@
     </el-row>
 
     <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :xs="24" :sm="12" :md="6" v-for="(module, index) in modules" :key="index">
+      <el-col :xs="24" :sm="12" :md="6" v-for="module in visibleModules" :key="module.path">
         <el-card shadow="hover" class="module-card" @click.native="navigateTo(module.path)">
           <div class="module-content">
             <div class="module-icon" :style="{ background: module.color }">
@@ -90,30 +90,54 @@ export default {
           description: '配置产品属性',
           icon: 'el-icon-setting',
           color: 'linear-gradient(135deg, #722ed1 0%, #531dab 100%)',
-          path: '/custom-attr/index'
+          path: '/custom-attr/index',
+          roles: [1] // 只有超级管理员
         },
         {
           title: '产品管理',
           description: '管理产品信息',
           icon: 'el-icon-goods',
           color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
-          path: '/product/index'
+          path: '/product/index',
+          roles: [1, 2] // 超级管理员和普通管理员
         },
         {
           title: '报价单管理',
           description: '管理报价单信息',
           icon: 'el-icon-document',
           color: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
-          path: '/order/index'
+          path: '/order/index',
+          roles: [1, 2, 3] // 所有用户
         },
         {
           title: '用户管理',
           description: '管理系统用户',
           icon: 'el-icon-user',
           color: 'linear-gradient(135deg, #f5222d 0%, #cf1322 100%)',
-          path: '/user/index'
+          path: '/user/index',
+          roles: [1] // 只有超级管理员
         }
       ]
+    }
+  },
+  computed: {
+    userType() {
+      const userInfo = this.$store.state.user.userInfo
+      return userInfo ? userInfo.userType : 0
+    },
+    hasProductAccess() {
+      // userType 1=超级管理员, 2=普通管理员 可以访问产品
+      return this.userType === 1 || this.userType === 2
+    },
+    hasUserAccess() {
+      // 只有超级管理员可以访问用户管理
+      return this.userType === 1
+    },
+    visibleModules() {
+      // 根据用户类型过滤模块
+      return this.modules.filter(module => {
+        return module.roles.includes(this.userType)
+      })
     }
   },
   created() {
@@ -123,12 +147,27 @@ export default {
     async loadStats() {
       this.loading = true
       try {
-        // 并行请求所有统计数据
-        const [productRes, orderRes, userRes] = await Promise.all([
-          getProductList({ page: 1, size: 1 }),
-          getOrderList({ page: 1, size: 1 }),
-          getUserList({ page: 1, size: 1 })
-        ])
+        // 根据权限请求统计数据
+        const promises = []
+
+        // 产品统计 - 超级管理员和普通管理员可见
+        if (this.hasProductAccess) {
+          promises.push(getProductList({ page: 1, size: 1 }).catch(() => ({ total: 0 })))
+        } else {
+          promises.push(Promise.resolve({ total: 0 }))
+        }
+
+        // 报价单统计 - 所有用户可见
+        promises.push(getOrderList({ page: 1, size: 1 }).catch(() => ({ total: 0 })))
+
+        // 用户统计 - 只有超级管理员可见
+        if (this.hasUserAccess) {
+          promises.push(getUserList({ page: 1, size: 1 }).catch(() => ({ total: 0 })))
+        } else {
+          promises.push(Promise.resolve({ total: 0 }))
+        }
+
+        const [productRes, orderRes, userRes] = await Promise.all(promises)
 
         this.stats = {
           productCount: productRes.total || 0,

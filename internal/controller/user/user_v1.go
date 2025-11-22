@@ -19,6 +19,7 @@ func (c *ControllerV1) Login(ctx context.Context, req *v1.UserLoginReq) (res *v1
 	var user struct {
 		Id       uint   `json:"id"`
 		Username string `json:"username"`
+		UserType int    `json:"user_type"`
 		Password string `json:"password"`
 		RealName string `json:"real_name"`
 		Phone    string `json:"phone"`
@@ -57,6 +58,7 @@ func (c *ControllerV1) Login(ctx context.Context, req *v1.UserLoginReq) (res *v1
 	res.UserInfo = v1.UserInfo{
 		Id:       user.Id,
 		Username: user.Username,
+		UserType: user.UserType,
 		RealName: user.RealName,
 		Phone:    user.Phone,
 		Status:   user.Status,
@@ -85,6 +87,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.UserListReq) (res *v1.U
 	var users []struct {
 		Id        uint   `json:"id"`
 		Username  string `json:"username"`
+		UserType  int    `json:"user_type"`
 		RealName  string `json:"real_name"`
 		Phone     string `json:"phone"`
 		Status    int    `json:"status"`
@@ -116,6 +119,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.UserListReq) (res *v1.U
 		res.List[i] = v1.UserItem{
 			Id:        user.Id,
 			Username:  user.Username,
+			UserType:  user.UserType,
 			RealName:  user.RealName,
 			Phone:     user.Phone,
 			Status:    user.Status,
@@ -149,6 +153,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.UserCreateReq) (res *
 	// 插入数据
 	result, err := g.DB().Model("user").Data(g.Map{
 		"username":  req.Username,
+		"user_type": req.UserType,
 		"password":  hashedPassword,
 		"real_name": req.RealName,
 		"phone":     req.Phone,
@@ -186,6 +191,7 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.UserUpdateReq) (res *
 	_, err = g.DB().Model("user").
 		Where("id", req.Id).
 		Data(g.Map{
+			"user_type": req.UserType,
 			"real_name": req.RealName,
 			"phone":     req.Phone,
 		}).

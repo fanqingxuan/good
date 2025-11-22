@@ -27,7 +27,6 @@ var (
 			// 配置静态文件服务 - 前端构建文件
 			s.SetServerRoot("frontend/dist")
 			s.SetIndexFolder(true)
-			s.AddStaticPath("/static", "frontend/dist/static")
 
 			s.Group("/", func(group *ghttp.RouterGroup) {
 				group.Middleware(ghttp.MiddlewareHandlerResponse)

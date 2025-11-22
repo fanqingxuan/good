@@ -54,3 +54,29 @@ func GetCurrentUserId(ctx context.Context) uint {
 	}
 	return userId
 }
+
+// UserInfo 当前用户信息
+type UserInfo struct {
+	UserId   uint
+	UserType int
+}
+
+// GetCurrentUserInfo 从context中获取当前登录用户信息（ID和类型）
+func GetCurrentUserInfo(ctx context.Context) *UserInfo {
+	userId := GetCurrentUserId(ctx)
+	if userId == 0 {
+		return &UserInfo{UserId: 0, UserType: 0}
+	}
+
+	// 从数据库查询用户类型
+	var user struct {
+		UserType int `json:"user_type"`
+	}
+	err := g.DB().Model("user").Where("id", userId).Scan(&user)
+	if err != nil {
+		g.Log().Warningf(ctx, "GetCurrentUserInfo: failed to query user_type for userId=%d, err=%v", userId, err)
+		return &UserInfo{UserId: userId, UserType: 0}
+	}
+
+	return &UserInfo{UserId: userId, UserType: user.UserType}
+}

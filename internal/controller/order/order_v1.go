@@ -13,6 +13,7 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"demo/api/order/v1"
+	"demo/internal/consts"
 	"demo/internal/util/auth"
 )
 
@@ -61,6 +62,9 @@ func generateOrderNo(ctx context.Context, tx gdb.TX) (string, error) {
 func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.OrderListRes, err error) {
 	res = &v1.OrderListRes{}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
 	offset := (req.Page - 1) * req.Size
 
 	// 构建查询
@@ -68,6 +72,15 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		LeftJoin("user u1", "o.created_by = u1.id").
 		LeftJoin("user u2", "o.abandoned_by = u2.id").
 		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name")
+
+	// 根据用户类型添加权限过滤
+	// UserTypeSuperAdmin：查看所有
+	// UserTypeAdmin：只能查看自己创建的
+	// UserTypeNormalUser：只能查看自己创建的
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser {
+		// 普通管理员和普通用户只能查看自己创建的报价单
+		model = model.Where("o.created_by", userInfo.UserId)
+	}
 
 	// 添加搜索条件
 	if req.OrderNo != "" {
@@ -113,6 +126,11 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 
 	// 查询总数 - 重新构建查询以避免 Fields 影响
 	countModel := g.DB().Model("order o")
+
+	// 添加相同的权限过滤
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser {
+		countModel = countModel.Where("o.created_by", userInfo.UserId)
+	}
 
 	// 添加相同的搜索条件
 	if req.OrderNo != "" {

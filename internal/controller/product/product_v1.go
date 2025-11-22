@@ -12,6 +12,7 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"demo/api/product/v1"
+	"demo/internal/consts"
 	"demo/internal/util/auth"
 	"demo/internal/util/pinyin"
 )
@@ -20,6 +21,9 @@ import (
 func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v1.ProductListRes, err error) {
 	res = &v1.ProductListRes{}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
 	// 计算分页参数
 	offset := (req.Page - 1) * req.Size
 
@@ -27,6 +31,22 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 	model := g.DB().Model("product p").
 		LeftJoin("unit u", "p.unit_id = u.id").
 		Fields("p.*, u.name as unit_name")
+
+	// 根据用户类型添加权限过滤
+	// 如果是用于选择场景（如报价单选择产品），则不进行权限过滤，显示所有产品
+	// UserTypeSuperAdmin：查看所有
+	// UserTypeAdmin：只能查看自己创建的
+	// UserTypeNormalUser：无权限访问产品
+	if req.ForSelection != 1 {
+		// 非选择场景，进行权限过滤
+		if userInfo.UserType == consts.UserTypeAdmin {
+			// 普通管理员只能查看自己创建的产品
+			model = model.Where("p.created_by", userInfo.UserId)
+		} else if userInfo.UserType == consts.UserTypeNormalUser {
+			// 普通用户无权限访问产品管理
+			return nil, gerror.New("无权限访问")
+		}
+	}
 
 	// 添加搜索条件
 	if req.Keyword != "" {
@@ -64,6 +84,16 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 
 	// 查询总数 - 重新构建查询以避免 Fields 影响
 	countModel := g.DB().Model("product p")
+
+	// 添加相同的权限过滤
+	if req.ForSelection != 1 {
+		// 非选择场景，进行权限过滤
+		if userInfo.UserType == consts.UserTypeAdmin {
+			countModel = countModel.Where("p.created_by", userInfo.UserId)
+		} else if userInfo.UserType == consts.UserTypeNormalUser {
+			return nil, gerror.New("无权限访问")
+		}
+	}
 
 	// 添加相同的搜索条件
 	if req.Keyword != "" {

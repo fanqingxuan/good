@@ -21,40 +21,19 @@
           <h1 class="sidebar-title" v-show="!isCollapse">产品管理系统</h1>
         </div>
 
-        <el-menu-item index="/dashboard" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-s-home menu-icon"></i>
-            <span slot="title" class="menu-text">首页</span>
-          </div>
-        </el-menu-item>
-
-        <el-menu-item index="/custom-attr/index" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-setting menu-icon"></i>
-            <span slot="title" class="menu-text">自定义属性</span>
-          </div>
-        </el-menu-item>
-
-        <el-menu-item index="/product/index" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-goods menu-icon"></i>
-            <span slot="title" class="menu-text">产品管理</span>
-          </div>
-        </el-menu-item>
-
-        <el-menu-item index="/order/index" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-document menu-icon"></i>
-            <span slot="title" class="menu-text">报价单管理</span>
-          </div>
-        </el-menu-item>
-
-        <el-menu-item index="/user/index" class="menu-item-custom">
-          <div class="menu-item-content">
-            <i class="el-icon-user menu-icon"></i>
-            <span slot="title" class="menu-text">用户管理</span>
-          </div>
-        </el-menu-item>
+        <template v-for="route in visibleRoutes">
+          <el-menu-item
+            v-for="child in route.children"
+            :key="child.path"
+            :index="route.path === '/' ? '/' + child.path : route.path + '/' + child.path"
+            class="menu-item-custom"
+          >
+            <div class="menu-item-content">
+              <i :class="child.meta.icon + ' menu-icon'"></i>
+              <span slot="title" class="menu-text">{{ child.meta.title }}</span>
+            </div>
+          </el-menu-item>
+        </template>
       </el-menu>
     </div>
 
@@ -96,6 +75,7 @@
 
 <script>
 import AppMain from './components/AppMain'
+import { constantRoutes } from '@/router'
 
 const routeNameMap = {
   '/dashboard': '首页',
@@ -129,6 +109,27 @@ export default {
     },
     currentRouteName() {
       return routeNameMap[this.$route.path] || ''
+    },
+    userType() {
+      const userInfo = this.$store.state.user.userInfo
+      return userInfo ? userInfo.userType : 0
+    },
+    visibleRoutes() {
+      // 过滤掉登录页等不需要在菜单中显示的路由
+      return constantRoutes.filter(route => {
+        if (route.hidden) return false
+        if (!route.children || route.children.length === 0) return false
+
+        // 检查路由的第一个子路由的权限（因为这个项目的路由结构是一个父路由包含一个子路由）
+        const child = route.children[0]
+        if (child.hidden) return false
+
+        // 如果没有定义roles，则所有人可见
+        if (!child.meta || !child.meta.roles) return true
+
+        // 如果定义了roles，检查当前用户类型是否在允许的角色列表中
+        return child.meta.roles.includes(this.userType)
+      })
     }
   },
   methods: {

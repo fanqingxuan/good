@@ -6,11 +6,12 @@ import (
 
 // 产品列表请求
 type ProductListReq struct {
-	g.Meta  `path:"/product/list" tags:"Product" method:"get" summary:"产品列表"`
-	Page    int    `json:"page" v:"required|min:1" dc:"页码"`
-	Size    int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
-	Keyword string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
-	Status  int    `json:"status" dc:"状态"`
+	g.Meta       `path:"/product/list" tags:"Product" method:"get" summary:"产品列表"`
+	Page         int    `json:"page" v:"required|min:1" dc:"页码"`
+	Size         int    `json:"size" v:"required|min:1|max:100" dc:"每页数量"`
+	Keyword      string `json:"keyword" dc:"搜索关键字(名称/首字母/编号)"`
+	Status       int    `json:"status" dc:"状态"`
+	ForSelection int    `json:"forSelection" dc:"是否用于选择(1=是,用于报价单等选择场景,显示所有产品)"`
 }
 
 type ProductListRes struct {

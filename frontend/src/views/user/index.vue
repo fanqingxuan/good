@@ -46,6 +46,13 @@
           <span>{{ row.realName }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="用户类型" width="120px" align="center">
+        <template slot-scope="{row}">
+          <span v-if="row.userType === 1">超级管理员</span>
+          <span v-else-if="row.userType === 2">普通管理员</span>
+          <span v-else>普通用户</span>
+        </template>
+      </el-table-column>
       <el-table-column label="手机号" width="130px">
         <template slot-scope="{row}">
           <span>{{ row.phone }}</span>
@@ -109,6 +116,13 @@
         <el-form-item v-if="dialogStatus==='create'" label="确认密码" prop="confirmPassword">
           <el-input v-model="temp.confirmPassword" type="password" placeholder="请再次输入密码" />
         </el-form-item>
+        <el-form-item label="用户类型" prop="userType">
+          <el-select v-model="temp.userType" placeholder="请选择用户类型" style="width: 100%">
+            <el-option label="超级管理员" :value="1" />
+            <el-option label="普通管理员" :value="2" />
+            <el-option label="普通用户" :value="3" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="真实姓名" prop="realName">
           <el-input v-model="temp.realName" placeholder="请输入真实姓名" />
         </el-form-item>
@@ -163,6 +177,10 @@ export default {
     const validatePass = (rule, value, callback) => {
       if (value === '') {
         callback(new Error('请输入密码'))
+      } else if (value.length < 6) {
+        callback(new Error('密码长度至少6位'))
+      } else if (value.length > 100) {
+        callback(new Error('密码长度不能超过100位'))
       } else {
         if (this.temp.confirmPassword !== '') {
           this.$refs.dataForm.validateField('confirmPassword')
@@ -175,6 +193,17 @@ export default {
         callback(new Error('请再次输入密码'))
       } else if (value !== this.temp.password) {
         callback(new Error('两次输入密码不一致!'))
+      } else {
+        callback()
+      }
+    }
+    const validateNewPassword = (rule, value, callback) => {
+      if (value === '') {
+        callback(new Error('请输入新密码'))
+      } else if (value.length < 6) {
+        callback(new Error('密码长度至少6位'))
+      } else if (value.length > 100) {
+        callback(new Error('密码长度不能超过100位'))
       } else {
         callback()
       }
@@ -194,6 +223,7 @@ export default {
         username: '',
         password: '',
         confirmPassword: '',
+        userType: 3,
         realName: '',
         phone: ''
       },
@@ -207,6 +237,7 @@ export default {
         username: [{ required: true, message: '用户名必填', trigger: 'blur' }],
         password: [{ required: true, validator: validatePass, trigger: 'blur' }],
         confirmPassword: [{ required: true, validator: validateConfirmPass, trigger: 'blur' }],
+        userType: [{ required: true, message: '请选择用户类型', trigger: 'change' }],
         realName: [{ required: true, message: '真实姓名必填', trigger: 'blur' }]
       },
       passwordDialogVisible: false,
@@ -215,7 +246,7 @@ export default {
         newPassword: ''
       },
       passwordRules: {
-        newPassword: [{ required: true, message: '新密码必填', trigger: 'blur' }]
+        newPassword: [{ required: true, validator: validateNewPassword, trigger: 'blur' }]
       }
     }
   },
@@ -229,6 +260,12 @@ export default {
         this.list = response.list
         this.total = response.total
         this.listLoading = false
+      }).catch(error => {
+        this.listLoading = false
+        this.$message({
+          message: error.message || '加载列表失败',
+          type: 'error'
+        })
       })
     },
     handleFilter() {
@@ -241,6 +278,7 @@ export default {
         username: '',
         password: '',
         confirmPassword: '',
+        userType: 3,
         realName: '',
         phone: ''
       }
@@ -263,6 +301,11 @@ export default {
               type: 'success'
             })
             this.getList()
+          }).catch(error => {
+            this.$message({
+              message: error.message || '创建失败',
+              type: 'error'
+            })
           })
         }
       })
@@ -285,6 +328,11 @@ export default {
               type: 'success'
             })
             this.getList()
+          }).catch(error => {
+            this.$message({
+              message: error.message || '更新失败',
+              type: 'error'
+            })
           })
         }
       })
@@ -308,6 +356,11 @@ export default {
               message: '密码修改成功',
               type: 'success'
             })
+          }).catch(error => {
+            this.$message({
+              message: error.message || '密码修改失败',
+              type: 'error'
+            })
           })
         }
       })
@@ -326,9 +379,20 @@ export default {
             type: 'success'
           })
           this.getList()
+        }).catch(error => {
+          this.$message({
+            message: error.message || `${text}失败`,
+            type: 'error'
+          })
         })
       })
     }
   }
 }
 </script>
+
+<style scoped>
+::v-deep .el-table td .cell {
+  line-height: 40px;
+}
+</style>

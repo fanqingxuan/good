@@ -19,6 +19,7 @@ type UserLoginRes struct {
 type UserInfo struct {
 	Id       uint   `json:"id"`
 	Username string `json:"username"`
+	UserType int    `json:"userType"`
 	RealName string `json:"realName"`
 	Phone    string `json:"phone"`
 	Status   int    `json:"status"`
@@ -41,6 +42,7 @@ type UserListRes struct {
 type UserItem struct {
 	Id        uint   `json:"id"`
 	Username  string `json:"username"`
+	UserType  int    `json:"userType"`
 	RealName  string `json:"realName"`
 	Phone     string `json:"phone"`
 	Status    int    `json:"status"`
@@ -54,6 +56,7 @@ type UserCreateReq struct {
 	Username        string `json:"username" v:"required|length:1,50" dc:"用户名"`
 	Password        string `json:"password" v:"required|length:6,100" dc:"密码"`
 	ConfirmPassword string `json:"confirmPassword" v:"required|same:Password" dc:"确认密码"`
+	UserType        int    `json:"userType" v:"required|in:1,2,3" dc:"用户类型：1=超级管理员，2=普通管理员，3=普通用户"`
 	RealName        string `json:"realName" v:"required|length:1,100" dc:"真实姓名"`
 	Phone           string `json:"phone" v:"phone" dc:"手机号"`
 }
@@ -66,6 +69,7 @@ type UserCreateRes struct {
 type UserUpdateReq struct {
 	g.Meta   `path:"/user/update" tags:"User" method:"post" summary:"更新用户"`
 	Id       uint   `json:"id" v:"required" dc:"用户ID"`
+	UserType int    `json:"userType" v:"required|in:1,2,3" dc:"用户类型：1=超级管理员，2=普通管理员，3=普通用户"`
 	RealName string `json:"realName" v:"required|length:1,100" dc:"真实姓名"`
 	Phone    string `json:"phone" v:"phone" dc:"手机号"`
 }
