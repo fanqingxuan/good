@@ -35,12 +35,6 @@ service.interceptors.response.use(
 
     // 根据后端返回的数据结构调整
     if (res.code !== 0) {
-      Message({
-        message: res.message || 'Error',
-        type: 'error',
-        duration: 5 * 1000
-      })
-
       return Promise.reject(new Error(res.message || 'Error'))
     } else {
       return res.data
@@ -48,11 +42,6 @@ service.interceptors.response.use(
   },
   error => {
     console.log('err' + error)
-    Message({
-      message: error.message,
-      type: 'error',
-      duration: 5 * 1000
-    })
     return Promise.reject(error)
   }
 )

@@ -191,16 +191,32 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (res *v1.ProductCreateRes, err error) {
 	res = &v1.ProductCreateRes{}
 
-	// 检查产品名称是否已存在
-	count, err := g.DB().Model("product").
-		Where("name", req.Name).
-		Where("status", 1).
-		Count()
-	if err != nil {
-		return nil, err
+	// 检查产品编号唯一性（如果不为空）
+	if req.Code != "" {
+		count, err := g.DB().Model("product").
+			Where("code", req.Code).
+			Where("status", 1).
+			Count()
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			return nil, gerror.New("产品编号已存在")
+		}
 	}
-	if count > 0 {
-		return nil, gerror.New("产品名称已存在")
+
+	// 检查规格型号唯一性（如果不为空）
+	if req.Spec != "" {
+		count, err := g.DB().Model("product").
+			Where("spec", req.Spec).
+			Where("status", 1).
+			Count()
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			return nil, gerror.New("规格型号已存在")
+		}
 	}
 
 	// 生成拼音首字母
@@ -259,17 +275,34 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (res *v1.ProductUpdateRes, err error) {
 	res = &v1.ProductUpdateRes{}
 
-	// 检查产品名称是否已被其他产品使用
-	count, err := g.DB().Model("product").
-		Where("name", req.Name).
-		Where("id != ?", req.Id).
-		Where("status", 1).
-		Count()
-	if err != nil {
-		return nil, err
+	// 检查产品编号唯一性（如果不为空）
+	if req.Code != "" {
+		count, err := g.DB().Model("product").
+			Where("code", req.Code).
+			Where("id != ?", req.Id).
+			Where("status", 1).
+			Count()
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			return nil, gerror.New("产品编号已存在")
+		}
 	}
-	if count > 0 {
-		return nil, gerror.New("产品名称已存在")
+
+	// 检查规格型号唯一性（如果不为空）
+	if req.Spec != "" {
+		count, err := g.DB().Model("product").
+			Where("spec", req.Spec).
+			Where("id != ?", req.Id).
+			Where("status", 1).
+			Count()
+		if err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			return nil, gerror.New("规格型号已存在")
+		}
 	}
 
 	// 生成拼音首字母
@@ -764,35 +797,59 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 	// 第二阶段：在事务中检查唯一性并导入数据
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		for _, importRow := range validRows {
-			// 检查产品名称唯一性
-			if importRow.productId == 0 {
-				count, err := tx.Model("product").
-					Where("name", importRow.productName).
-					Where("status", 1).
-					Count()
+			// 检查产品编号唯一性（如果不为空）
+			if importRow.productCode != "" {
+				var count int
+				var err error
+				if importRow.productId == 0 {
+					// 新增时检查是否已存在
+					count, err = tx.Model("product").
+						Where("code", importRow.productCode).
+						Where("status", 1).
+						Count()
+				} else {
+					// 更新时检查是否被其他产品使用
+					count, err = tx.Model("product").
+						Where("code", importRow.productCode).
+						Where("id != ?", importRow.productId).
+						Where("status", 1).
+						Count()
+				}
 				if err != nil {
 					return err
 				}
 				if count > 0 {
-					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品名称'%s'已存在", importRow.rowNum, importRow.productName))
+					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品编号'%s'已存在", importRow.rowNum, importRow.productCode))
 					res.FailCount++
-					return gerror.New(fmt.Sprintf("第%d行: 产品名称'%s'已存在", importRow.rowNum, importRow.productName))
+					return gerror.New(fmt.Sprintf("第%d行: 产品编号'%s'已存在", importRow.rowNum, importRow.productCode))
 				}
 			}
 
-			if importRow.productId > 0 {
-				count, err := tx.Model("product").
-					Where("name", importRow.productName).
-					Where("id != ?", importRow.productId).
-					Where("status", 1).
-					Count()
+			// 检查规格型号唯一性（如果不为空）
+			if importRow.spec != "" {
+				var count int
+				var err error
+				if importRow.productId == 0 {
+					// 新增时检查是否已存在
+					count, err = tx.Model("product").
+						Where("spec", importRow.spec).
+						Where("status", 1).
+						Count()
+				} else {
+					// 更新时检查是否被其他产品使用
+					count, err = tx.Model("product").
+						Where("spec", importRow.spec).
+						Where("id != ?", importRow.productId).
+						Where("status", 1).
+						Count()
+				}
 				if err != nil {
 					return err
 				}
 				if count > 0 {
-					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 产品名称'%s'已被其他产品使用", importRow.rowNum, importRow.productName))
+					res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 规格型号'%s'已存在", importRow.rowNum, importRow.spec))
 					res.FailCount++
-					return gerror.New(fmt.Sprintf("第%d行: 产品名称'%s'已被其他产品使用", importRow.rowNum, importRow.productName))
+					return gerror.New(fmt.Sprintf("第%d行: 规格型号'%s'已存在", importRow.rowNum, importRow.spec))
 				}
 			}
 

@@ -458,6 +458,11 @@ export default {
               type: 'success'
             })
             this.getList()
+          }).catch(error => {
+            this.$message({
+              message: error.message || '创建失败',
+              type: 'error'
+            })
           })
         }
       })
@@ -514,6 +519,11 @@ export default {
               type: 'success'
             })
             this.getList()
+          }).catch(error => {
+            this.$message({
+              message: error.message || '更新失败',
+              type: 'error'
+            })
           })
         }
       })
@@ -530,6 +540,11 @@ export default {
             type: 'success'
           })
           this.getList()
+        }).catch(error => {
+          this.$message({
+            message: error.message || '删除失败',
+            type: 'error'
+          })
         })
       })
     },

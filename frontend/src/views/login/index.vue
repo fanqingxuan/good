@@ -133,8 +133,12 @@ export default {
               this.$router.push({ path: this.redirect || '/' })
               this.loading = false
             })
-            .catch(() => {
+            .catch(error => {
               this.loading = false
+              this.$message({
+                message: error.message || '登录失败',
+                type: 'error'
+              })
             })
         } else {
           return false
