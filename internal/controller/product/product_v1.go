@@ -12,6 +12,7 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"demo/api/product/v1"
+	"demo/internal/util/auth"
 	"demo/internal/util/pinyin"
 )
 
@@ -222,6 +223,9 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 	// 生成拼音首字母
 	pinyinStr := pinyin.GetInitials(req.Name)
 
+	// 获取当前登录用户ID
+	userId := auth.GetCurrentUserId(ctx)
+
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// 插入产品
@@ -235,6 +239,7 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 			"tax_rate":    req.TaxRate,
 			"work_hours":  req.WorkHours,
 			"is_system":   req.IsSystem,
+			"created_by":  userId,
 			"status":      1,
 		}).Insert()
 		if err != nil {
@@ -559,6 +564,9 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 		return nil, gerror.New("Excel文件无有效数据")
 	}
 
+	// 获取当前登录用户ID
+	userId := auth.GetCurrentUserId(ctx)
+
 	// 解析表头
 	headers := rows[0]
 	if len(headers) < 8 {
@@ -869,6 +877,7 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 					"tax_rate":   importRow.taxRate,
 					"work_hours": importRow.workHours,
 					"is_system":  1,
+					"created_by": userId,
 					"status":     1,
 				}).Insert()
 				if err != nil {
