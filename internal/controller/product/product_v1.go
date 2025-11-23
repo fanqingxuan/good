@@ -15,6 +15,7 @@ import (
 	"demo/internal/consts"
 	"demo/internal/util/auth"
 	"demo/internal/util/pinyin"
+	productutil "demo/internal/util/product"
 )
 
 // List 获取产品列表
@@ -284,6 +285,12 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 			return err
 		}
 		res.Id = uint(productId)
+
+		// 如果产品编号为空，自动生成：SN-0000001 (SN + 7位数字ID)
+		_, err = productutil.GenerateProductCode(ctx, tx, productId, req.Code)
+		if err != nil {
+			return err
+		}
 
 		// 插入自定义属性值
 		if len(req.CustomAttrs) > 0 {
@@ -936,6 +943,12 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 					return err
 				}
 				importRow.productId = uint(id)
+
+				// 如果产品编号为空，自动生成：SN-0000001 (SN + 7位数字ID)
+				_, err = productutil.GenerateProductCode(ctx, tx, id, importRow.productCode)
+				if err != nil {
+					return err
+				}
 			} else {
 				// 更新 - 先检查产品是否存在
 				count, err := tx.Model("product").
