@@ -36,12 +36,12 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 	// 根据用户类型添加权限过滤
 	// 如果是用于选择场景（如报价单选择产品），则不进行权限过滤，显示所有产品
 	// UserTypeSuperAdmin：查看所有
-	// UserTypeAdmin：只能查看自己创建的
+	// UserTypeAdmin、UserTypeSupplier：只能查看自己创建的
 	// UserTypeNormalUser：无权限访问产品
 	if req.ForSelection != 1 {
 		// 非选择场景，进行权限过滤
-		if userInfo.UserType == consts.UserTypeAdmin {
-			// 普通管理员只能查看自己创建的产品
+		if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeSupplier {
+			// 普通管理员和供应商只能查看自己创建的产品
 			model = model.Where("p.created_by", userInfo.UserId)
 		} else if userInfo.UserType == consts.UserTypeNormalUser {
 			// 普通用户无权限访问产品管理
@@ -90,7 +90,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 	// 添加相同的权限过滤
 	if req.ForSelection != 1 {
 		// 非选择场景，进行权限过滤
-		if userInfo.UserType == consts.UserTypeAdmin {
+		if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeSupplier {
 			countModel = countModel.Where("p.created_by", userInfo.UserId)
 		} else if userInfo.UserType == consts.UserTypeNormalUser {
 			return nil, gerror.New("无权限访问")
@@ -143,6 +143,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (res *v1.ProductDetailRes, err error) {
 	res = &v1.ProductDetailRes{}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
 	var product struct {
 		Id           uint    `json:"id"`
 		Name         string  `json:"name"`
@@ -156,22 +159,31 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.ProductDetailReq) (re
 		TaxRate      float64 `json:"tax_rate"`
 		WorkHours    float64 `json:"work_hours"`
 		IsSystem     int     `json:"is_system"`
+		CreatedBy    uint    `json:"created_by"`
 		CreatedAt    string  `json:"created_at"`
 		UpdatedAt    string  `json:"updated_at"`
 	}
 
-	err = g.DB().Model("product p").
+	model := g.DB().Model("product p").
 		LeftJoin("unit u", "p.unit_id = u.id").
 		Fields("p.*, u.name as unit_name").
 		Where("p.id", req.Id).
-		Where("p.status", 1).
-		Scan(&product)
+		Where("p.status", 1)
+
+	// 添加权限过滤：普通管理员和供应商只能查看自己创建的产品
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeSupplier {
+		model = model.Where("p.created_by", userInfo.UserId)
+	} else if userInfo.UserType == consts.UserTypeNormalUser {
+		return nil, gerror.New("无权限访问")
+	}
+
+	err = model.Scan(&product)
 	if err != nil {
 		return nil, err
 	}
 
 	if product.Id == 0 {
-		return nil, gerror.New("产品不存在")
+		return nil, gerror.New("产品不存在或无权限访问")
 	}
 
 	res.ProductItem = v1.ProductItem{
@@ -320,6 +332,33 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (res *v1.ProductUpdateRes, err error) {
 	res = &v1.ProductUpdateRes{}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
+	// 验证权限：普通管理员和供应商只能更新自己创建的产品
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeSupplier {
+		// 检查产品是否是当前用户创建的
+		var product struct {
+			CreatedBy uint `json:"created_by"`
+		}
+		err := g.DB().Model("product").
+			Fields("created_by").
+			Where("id", req.Id).
+			Where("status", 1).
+			Scan(&product)
+		if err != nil {
+			return nil, err
+		}
+		if product.CreatedBy == 0 {
+			return nil, gerror.New("产品不存在")
+		}
+		if product.CreatedBy != userInfo.UserId {
+			return nil, gerror.New("无权限修改此产品")
+		}
+	} else if userInfo.UserType == consts.UserTypeNormalUser {
+		return nil, gerror.New("无权限访问")
+	}
+
 	// 检查产品编号唯一性（如果不为空）
 	if req.Code != "" {
 		count, err := g.DB().Model("product").
@@ -409,6 +448,33 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 // Delete 删除产品（软删除）
 func (c *ControllerV1) Delete(ctx context.Context, req *v1.ProductDeleteReq) (res *v1.ProductDeleteRes, err error) {
 	res = &v1.ProductDeleteRes{}
+
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
+	// 验证权限：普通管理员和供应商只能删除自己创建的产品
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeSupplier {
+		// 检查产品是否是当前用户创建的
+		var product struct {
+			CreatedBy uint `json:"created_by"`
+		}
+		err := g.DB().Model("product").
+			Fields("created_by").
+			Where("id", req.Id).
+			Where("status", 1).
+			Scan(&product)
+		if err != nil {
+			return nil, err
+		}
+		if product.CreatedBy == 0 {
+			return nil, gerror.New("产品不存在")
+		}
+		if product.CreatedBy != userInfo.UserId {
+			return nil, gerror.New("无权限删除此产品")
+		}
+	} else if userInfo.UserType == consts.UserTypeNormalUser {
+		return nil, gerror.New("无权限访问")
+	}
 
 	_, err = g.DB().Model("product").
 		Where("id", req.Id).

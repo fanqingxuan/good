@@ -103,19 +103,23 @@ CREATE TABLE IF NOT EXISTS `user` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT COMMENT '用户ID',
   `username` varchar(50) NOT NULL COMMENT '用户号',
   `password` varchar(200) NOT NULL COMMENT '密码(加密)',
+  `user_type` tinyint NOT NULL DEFAULT 3 COMMENT '用户类型：1超级管理员，2普通管理员，3普通用户，4供应商',
   `real_name` varchar(100) NOT NULL COMMENT '真实姓名',
   `phone` varchar(20) DEFAULT NULL COMMENT '手机号',
   `status` tinyint NOT NULL DEFAULT 1 COMMENT '状态：0禁用，1启用',
+  `approval_status` tinyint NOT NULL DEFAULT 1 COMMENT '审批状态：0待审批，1已审批',
   `created_at` datetime DEFAULT NULL COMMENT '创建时间',
   `updated_at` datetime DEFAULT NULL COMMENT '更新时间',
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_username` (`username`),
-  KEY `idx_status` (`status`)
+  KEY `idx_status` (`status`),
+  KEY `idx_approval_status` (`approval_status`),
+  KEY `idx_user_type` (`user_type`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='用户表';
 
 -- 插入默认管理员账号 (密码: admin123)
-INSERT INTO `user` (`username`, `password`, `real_name`, `phone`, `status`, `created_at`, `updated_at`)
-VALUES ('admin', '0192023a7bbd73250516f069df18b500', '系统管理员', '13800138000', 1, NOW(), NOW());
+INSERT INTO `user` (`username`, `password`, `user_type`, `real_name`, `phone`, `status`, `approval_status`, `created_at`, `updated_at`)
+VALUES ('admin', '0192023a7bbd73250516f069df18b500', 1, '系统管理员', '13800138000', 1, 1, NOW(), NOW());
 
  INSERT INTO `unit` (`name`, `status`, `created_at`, `updated_at`) VALUES
   ('袋', 1, NOW(), NOW()),
@@ -218,7 +222,7 @@ VALUES ('admin', '0192023a7bbd73250516f069df18b500', '系统管理员', '1380013
   ('抽', 1, NOW(), NOW());
 
 ALTER TABLE product ADD COLUMN created_by INT UNSIGNED DEFAULT 0 COMMENT '创建人ID' AFTER is_system;
-ALTER TABLE user ADD COLUMN user_type TINYINT UNSIGNED DEFAULT 1 COMMENT '用户类型：1=超级管理员，2=普通管理员，3=普通用户'
+ALTER TABLE user ADD COLUMN user_type TINYINT UNSIGNED DEFAULT 1 COMMENT '用户类型：1=超级管理员，2=普通管理员，3=普通用户，4=供应商'
     AFTER username;
 
 ALTER TABLE product ADD COLUMN install_price DECIMAL(10,2) DEFAULT 0 COMMENT '安装单价' AFTER tax_rate;

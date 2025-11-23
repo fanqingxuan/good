@@ -75,10 +75,10 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 
 	// 根据用户类型添加权限过滤
 	// UserTypeSuperAdmin：查看所有
-	// UserTypeAdmin：只能查看自己创建的
+	// UserTypeAdmin、UserTypeSupplier：只能查看自己创建的
 	// UserTypeNormalUser：只能查看自己创建的
-	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser {
-		// 普通管理员和普通用户只能查看自己创建的报价单
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser || userInfo.UserType == consts.UserTypeSupplier {
+		// 普通管理员、供应商和普通用户只能查看自己创建的报价单
 		model = model.Where("o.created_by", userInfo.UserId)
 	}
 
@@ -128,7 +128,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	countModel := g.DB().Model("order o")
 
 	// 添加相同的权限过滤
-	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser {
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser || userInfo.UserType == consts.UserTypeSupplier {
 		countModel = countModel.Where("o.created_by", userInfo.UserId)
 	}
 
@@ -206,6 +206,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res *v1.OrderDetailRes, err error) {
 	res = &v1.OrderDetailRes{}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
 	// 查询报价单主信息
 	var order struct {
 		Id              uint   `json:"id"`
@@ -223,18 +226,24 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		AbandonedAt     string `json:"abandoned_at"`
 	}
 
-	err = g.DB().Model("order o").
+	model := g.DB().Model("order o").
 		LeftJoin("user u1", "o.created_by = u1.id").
 		LeftJoin("user u2", "o.abandoned_by = u2.id").
 		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name").
-		Where("o.id", req.Id).
-		Scan(&order)
+		Where("o.id", req.Id)
+
+	// 添加权限过滤：普通管理员、供应商和普通用户只能查看自己创建的报价单
+	if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser || userInfo.UserType == consts.UserTypeSupplier {
+		model = model.Where("o.created_by", userInfo.UserId)
+	}
+
+	err = model.Scan(&order)
 	if err != nil {
 		return nil, err
 	}
 
 	if order.Id == 0 {
-		return nil, gerror.New("报价单不存在")
+		return nil, gerror.New("报价单不存在或无权限访问")
 	}
 
 	// 计算总工时
@@ -436,12 +445,16 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		return nil, gerror.New("报价单项不能为空")
 	}
 
+	// 获取当前用户信息
+	userInfo := auth.GetCurrentUserInfo(ctx)
+
 	// 开启事务
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// 检查报价单是否存在且未废弃
 		var order struct {
-			Id     uint `json:"id"`
-			Status int  `json:"status"`
+			Id        uint `json:"id"`
+			Status    int  `json:"status"`
+			CreatedBy uint `json:"created_by"`
 		}
 		err := tx.Model("order").
 			Where("id", req.Id).
@@ -455,6 +468,13 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		}
 		if order.Status == 0 {
 			return gerror.New("报价单已废弃，无法修改")
+		}
+
+		// 验证权限：普通管理员、供应商和普通用户只能修改自己创建的报价单
+		if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser || userInfo.UserType == consts.UserTypeSupplier {
+			if order.CreatedBy != userInfo.UserId {
+				return gerror.New("无权限修改此报价单")
+			}
 		}
 
 		// 更新报价单主记录

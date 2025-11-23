@@ -12,6 +12,11 @@ export const constantRoutes = [
     hidden: true
   },
   {
+    path: '/register',
+    component: () => import('@/views/register/index'),
+    hidden: true
+  },
+  {
     path: '/',
     component: Layout,
     redirect: '/dashboard',
@@ -20,7 +25,7 @@ export const constantRoutes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/dashboard/index'),
-        meta: { title: '首页', icon: 'el-icon-s-home', roles: [1, 2] } // 超级管理员和普通管理员可见
+        meta: { title: '首页', icon: 'el-icon-s-home', roles: [1, 2, 4] } // 超级管理员、普通管理员和供应商可见
       }
     ]
   },
@@ -32,7 +37,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Product',
         component: () => import('@/views/product/index'),
-        meta: { title: '产品管理', icon: 'el-icon-goods', roles: [1, 2] } // 超级管理员和普通管理员可见
+        meta: { title: '产品管理', icon: 'el-icon-goods', roles: [1, 2, 4] } // 超级管理员、普通管理员和供应商可见
       }
     ]
   },
@@ -56,7 +61,7 @@ export const constantRoutes = [
         path: 'index',
         name: 'Order',
         component: () => import('@/views/order/index'),
-        meta: { title: '报价单管理', icon: 'el-icon-document', roles: [1, 2, 3] } // 所有用户可见
+        meta: { title: '报价单管理', icon: 'el-icon-document', roles: [1, 2, 3, 4] } // 所有用户可见
       }
     ]
   },

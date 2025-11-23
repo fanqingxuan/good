@@ -99,7 +99,7 @@ export default {
           icon: 'el-icon-goods',
           color: 'linear-gradient(135deg, #52c41a 0%, #389e0d 100%)',
           path: '/product/index',
-          roles: [1, 2] // 超级管理员和普通管理员
+          roles: [1, 2, 4] // 超级管理员、普通管理员和供应商
         },
         {
           title: '报价单管理',
@@ -107,7 +107,7 @@ export default {
           icon: 'el-icon-document',
           color: 'linear-gradient(135deg, #faad14 0%, #d48806 100%)',
           path: '/order/index',
-          roles: [1, 2, 3] // 所有用户
+          roles: [1, 2, 3, 4] // 所有用户
         },
         {
           title: '用户管理',
@@ -126,8 +126,8 @@ export default {
       return userInfo ? userInfo.userType : 0
     },
     hasProductAccess() {
-      // userType 1=超级管理员, 2=普通管理员 可以访问产品
-      return this.userType === 1 || this.userType === 2
+      // userType 1=超级管理员, 2=普通管理员, 4=供应商 可以访问产品
+      return this.userType === 1 || this.userType === 2 || this.userType === 4
     },
     hasUserAccess() {
       // 只有超级管理员可以访问用户管理

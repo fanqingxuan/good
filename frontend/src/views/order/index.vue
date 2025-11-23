@@ -125,7 +125,7 @@
           <el-button v-if="row.status === 1" size="mini" type="danger" @click="handleAbandon(row)">
             废弃
           </el-button>
-          <el-button size="mini" type="success" @click="handleExport(row)">
+          <el-button v-if="currentUserType !== 3" size="mini" type="success" @click="handleExport(row)">
             导出Excel
           </el-button>
           <el-button size="mini" type="warning" @click="handleExportPdf(row)">
@@ -501,6 +501,10 @@ export default {
     currentUserName() {
       const userInfo = this.$store.state.user.userInfo
       return userInfo ? userInfo.realName || userInfo.username : '当前用户'
+    },
+    currentUserType() {
+      const userInfo = this.$store.state.user.userInfo
+      return userInfo ? userInfo.userType : null
     },
     currentDateTime() {
       const now = new Date()

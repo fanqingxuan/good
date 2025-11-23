@@ -50,7 +50,9 @@
         <template slot-scope="{row}">
           <span v-if="row.userType === 1">超级管理员</span>
           <span v-else-if="row.userType === 2">普通管理员</span>
-          <span v-else>普通用户</span>
+          <span v-else-if="row.userType === 3">普通用户</span>
+          <span v-else-if="row.userType === 4">供应商</span>
+          <span v-else>未知</span>
         </template>
       </el-table-column>
       <el-table-column label="手机号" width="130px">
@@ -65,12 +67,20 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="审批状态" width="100px" align="center">
+        <template slot-scope="{row}">
+          <el-tag v-if="row.userType === 4" :type="row.approvalStatus === 1 ? 'success' : 'warning'">
+            {{ row.approvalStatus === 1 ? '已审批' : '待审批' }}
+          </el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column label="创建时间" width="180px" align="center">
         <template slot-scope="{row}">
           <span>{{ row.createdAt }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="280" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="350" class-name="small-padding fixed-width">
         <template slot-scope="{row}">
           <el-button type="primary" size="mini" @click="handleUpdate(row)">
             编辑
@@ -84,6 +94,14 @@
             @click="handleToggleStatus(row)"
           >
             {{ row.status === 1 ? '禁用' : '启用' }}
+          </el-button>
+          <el-button
+            v-if="row.userType === 4 && row.approvalStatus === 0"
+            type="warning"
+            size="mini"
+            @click="handleApprove(row)"
+          >
+            审批
           </el-button>
         </template>
       </el-table-column>
@@ -121,6 +139,7 @@
             <el-option label="超级管理员" :value="1" />
             <el-option label="普通管理员" :value="2" />
             <el-option label="普通用户" :value="3" />
+            <el-option label="供应商" :value="4" />
           </el-select>
         </el-form-item>
         <el-form-item label="真实姓名" prop="realName">
@@ -167,7 +186,7 @@
 </template>
 
 <script>
-import { getUserList, createUser, updateUser, changePassword, toggleUserStatus } from '@/api/user'
+import { getUserList, createUser, updateUser, changePassword, toggleUserStatus, approveUser } from '@/api/user'
 import Pagination from '@/components/Pagination'
 
 export default {
@@ -392,6 +411,26 @@ export default {
         }).catch(error => {
           this.$message({
             message: error.message || `${text}失败`,
+            type: 'error'
+          })
+        })
+      })
+    },
+    handleApprove(row) {
+      this.$confirm('确定要审批通过该用户吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        approveUser({ id: row.id }).then(() => {
+          this.$message({
+            message: '审批成功',
+            type: 'success'
+          })
+          this.getList()
+        }).catch(error => {
+          this.$message({
+            message: error.message || '审批失败',
             type: 'error'
           })
         })

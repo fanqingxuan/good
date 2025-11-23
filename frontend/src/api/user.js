@@ -8,6 +8,14 @@ export function login(data) {
   })
 }
 
+export function register(data) {
+  return request({
+    url: '/user/register',
+    method: 'post',
+    data
+  })
+}
+
 export function getUserList(params) {
   return request({
     url: '/user/list',
@@ -43,6 +51,14 @@ export function changePassword(data) {
 export function toggleUserStatus(data) {
   return request({
     url: '/user/toggle-status',
+    method: 'post',
+    data
+  })
+}
+
+export function approveUser(data) {
+  return request({
+    url: '/user/approve',
     method: 'post',
     data
   })

@@ -7,7 +7,7 @@ import { getToken } from '@/utils/auth'
 
 NProgress.configure({ showSpinner: false })
 
-const whiteList = ['/login']
+const whiteList = ['/login', '/register']
 
 router.beforeEach(async(to, from, next) => {
   NProgress.start()
@@ -15,7 +15,7 @@ router.beforeEach(async(to, from, next) => {
   const hasToken = getToken()
 
   if (hasToken) {
-    if (to.path === '/login') {
+    if (to.path === '/login' || to.path === '/register') {
       next({ path: '/' })
       NProgress.done()
     } else {
@@ -52,6 +52,9 @@ router.beforeEach(async(to, from, next) => {
           } else if (userType === 3) {
             // 普通用户默认到报价单管理
             next({ path: '/order/index' })
+          } else if (userType === 4) {
+            // 供应商默认到首页
+            next({ path: '/dashboard' })
           } else {
             // 未知用户类型，重定向到登录页
             next({ path: '/login' })

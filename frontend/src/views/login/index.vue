@@ -72,6 +72,11 @@
             <span v-if="!loading">立即登录</span>
             <span v-else>登录中...</span>
           </el-button>
+
+          <div class="register-link">
+            <span>还没有账号？</span>
+            <el-button type="text" @click="goToRegister">立即注册</el-button>
+          </div>
         </el-form>
 
         <div class="login-footer">
@@ -144,6 +149,9 @@ export default {
           return false
         }
       })
+    },
+    goToRegister() {
+      this.$router.push({ path: '/register' })
     }
   }
 }
@@ -350,6 +358,27 @@ export default {
 
     &:active {
       opacity: 1;
+    }
+  }
+
+  .register-link {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 14px;
+    color: #2c3e50;
+
+    span {
+      margin-right: 5px;
+    }
+
+    .el-button--text {
+      color: #1890ff;
+      font-weight: 600;
+      padding: 0;
+
+      &:hover {
+        color: #096dd9;
+      }
     }
   }
 }
