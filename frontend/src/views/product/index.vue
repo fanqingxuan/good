@@ -652,3 +652,84 @@ export default {
   }
 }
 </script>
+
+<style lang="scss" scoped>
+@import "@/styles/mixins.scss";
+
+// 移动端过滤区适配
+@include mobile {
+  .filter-container {
+    .el-input {
+      width: 100% !important;
+      margin-bottom: 10px;
+    }
+
+    .filter-item {
+      width: 100%;
+      margin-left: 0 !important;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    .el-button {
+      width: 100%;
+    }
+  }
+}
+
+// 移动端表格横向滚动
+@include mobile-tablet {
+  .el-table {
+    font-size: 13px;
+
+    ::v-deep .el-table__header th,
+    ::v-deep .el-table__body td {
+      padding: 8px 0;
+    }
+  }
+
+  // 在小屏幕上隐藏一些非必要列
+  @include mobile {
+    ::v-deep .el-table__header th:nth-child(3),
+    ::v-deep .el-table__body td:nth-child(3) {
+      // 隐藏首字母列
+      display: none;
+    }
+  }
+}
+
+// 移动端对话框适配
+@include mobile {
+  ::v-deep .el-dialog {
+    width: 95% !important;
+    margin-top: 5vh !important;
+
+    .el-dialog__body {
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .el-form-item__label {
+      font-size: 14px;
+    }
+
+    .el-input__inner,
+    .el-textarea__inner {
+      font-size: 14px;
+    }
+  }
+}
+
+// 平板适配
+@include tablet {
+  .filter-container {
+    .el-input {
+      width: 250px !important;
+    }
+  }
+}
+</style>

@@ -1,0 +1,130 @@
+// 响应式断点
+$mobile: 768px;
+$tablet: 1024px;
+$desktop: 1280px;
+
+// 媒体查询混入
+@mixin mobile {
+  @media screen and (max-width: $mobile - 1) {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @media screen and (min-width: $mobile) and (max-width: $tablet - 1) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media screen and (min-width: $tablet) {
+    @content;
+  }
+}
+
+@mixin mobile-tablet {
+  @media screen and (max-width: $tablet - 1) {
+    @content;
+  }
+}
+
+// 移动端表格容器（水平滚动）
+@mixin mobile-table-scroll {
+  @include mobile-tablet {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+
+    .el-table {
+      min-width: 800px;
+    }
+  }
+}
+
+// 移动端过滤区域（垂直堆叠）
+@mixin mobile-filter-stack {
+  @include mobile {
+    .filter-container {
+      .el-form-item,
+      .el-input,
+      .el-select,
+      .el-date-picker {
+        width: 100% !important;
+        margin-right: 0 !important;
+      }
+
+      .filter-item {
+        width: 100% !important;
+        margin-bottom: 10px;
+      }
+    }
+  }
+}
+
+// 移动端对话框全屏
+@mixin mobile-dialog-fullscreen {
+  @include mobile {
+    .el-dialog {
+      width: 95% !important;
+      margin-top: 5vh !important;
+      max-height: 90vh;
+
+      .el-dialog__body {
+        max-height: calc(90vh - 120px);
+        overflow-y: auto;
+      }
+    }
+  }
+}
+
+// 移动端按钮组垂直排列
+@mixin mobile-button-stack {
+  @include mobile {
+    display: flex;
+    flex-direction: column;
+
+    .el-button {
+      width: 100%;
+      margin-left: 0 !important;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+// 触摸友好的按钮间距
+@mixin touch-friendly-spacing {
+  @include mobile {
+    .el-button {
+      min-height: 44px;
+      padding: 12px 20px;
+    }
+  }
+}
+
+// 隐藏移动端非必要列
+@mixin hide-on-mobile($selector) {
+  @include mobile {
+    #{$selector} {
+      display: none !important;
+    }
+  }
+}
+
+// 移动端卡片式布局
+@mixin mobile-card-layout {
+  @include mobile {
+    .card-container {
+      .card-item {
+        width: 100%;
+        margin-bottom: 15px;
+        padding: 15px;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+    }
+  }
+}

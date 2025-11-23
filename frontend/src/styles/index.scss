@@ -1,4 +1,5 @@
 @import './variables.scss';
+@import './mixins.scss';
 
 body {
   height: 100%;
@@ -229,4 +230,138 @@ html {
   border-radius: $border-radius-base;
   box-shadow: $box-shadow-base;
   min-width: 300px;
+}
+
+// ========== 移动端全局样式优化 ==========
+@include mobile {
+  // 容器样式移动端适配
+  .app-container {
+    padding: 15px 10px;
+    margin-bottom: 10px;
+    border-radius: $border-radius-base;
+  }
+
+  // 筛选区域移动端适配
+  .filter-container {
+    padding: 10px;
+    margin-bottom: 15px;
+
+    .filter-item {
+      display: block;
+      width: 100%;
+      margin-right: 0;
+      margin-bottom: 10px;
+    }
+  }
+
+  // Element UI 对话框全局移动端优化
+  .el-dialog__wrapper {
+    .el-dialog {
+      // 产品选择等特殊对话框也要适配
+      &.el-dialog--large {
+        width: 100% !important;
+        margin: 0 !important;
+      }
+    }
+  }
+
+  // 消息提示移动端适配
+  .el-message {
+    min-width: 280px;
+    max-width: 90vw;
+  }
+
+  // 分页组件移动端优化
+  .pagination-container {
+    padding: 10px 0;
+
+    .el-pagination {
+      text-align: center;
+      padding: 5px;
+
+      .el-pagination__sizes {
+        display: none; // 隐藏每页条数选择器
+      }
+
+      .el-pagination__jump {
+        display: none; // 隐藏跳转输入框
+      }
+
+      .el-pager {
+        li {
+          min-width: 28px;
+          height: 28px;
+          line-height: 28px;
+          font-size: 12px;
+        }
+      }
+
+      .btn-prev,
+      .btn-next {
+        min-width: 28px;
+        height: 28px;
+        line-height: 28px;
+        padding: 0 8px;
+      }
+    }
+  }
+
+  // 表单移动端优化
+  .el-form {
+    .el-form-item__label {
+      font-size: 13px;
+      padding-right: 8px;
+    }
+
+    .el-form-item__content {
+      font-size: 14px;
+    }
+  }
+
+  // 按钮移动端触摸优化
+  .el-button {
+    min-height: 36px;
+    padding: 10px 15px;
+  }
+
+  .el-button--mini {
+    min-height: 28px;
+    padding: 6px 12px;
+  }
+
+  // 表格移动端全局优化
+  .el-table {
+    // 确保表格可以横向滚动
+    .el-table__body-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    // 表格操作按钮优化
+    .el-button + .el-button {
+      margin-left: 0;
+      margin-top: 5px;
+    }
+  }
+
+  // 下拉选择器移动端优化
+  .el-select-dropdown {
+    max-width: 90vw;
+  }
+
+  // 日期选择器移动端优化
+  .el-picker-panel {
+    max-width: 90vw;
+  }
+}
+
+// 平板适配
+@include tablet {
+  .app-container {
+    padding: 20px 15px;
+  }
+
+  .filter-container {
+    padding: 12px;
+  }
 }

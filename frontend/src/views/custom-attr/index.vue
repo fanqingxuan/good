@@ -264,8 +264,65 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@import "@/styles/mixins.scss";
+
 .filter-item {
   margin-right: 10px;
 }
+
+// 移动端过滤区适配
+@include mobile {
+  .filter-container {
+    .el-button {
+      width: 100%;
+      margin-right: 0 !important;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    .filter-item {
+      margin-right: 0;
+    }
+  }
+}
+
+// 移动端表格适配
+@include mobile {
+  .el-table {
+    font-size: 12px;
+
+    ::v-deep .el-table__header th,
+    ::v-deep .el-table__body td {
+      padding: 6px 0;
+    }
+  }
+}
+
+// 移动端对话框适配
+@include mobile {
+  ::v-deep .el-dialog {
+    width: 95% !important;
+    margin-top: 5vh !important;
+
+    .el-dialog__body {
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .el-form-item__label {
+      font-size: 14px;
+    }
+
+    .el-input__inner,
+    .el-select {
+      font-size: 14px;
+    }
+  }
+}
 </style>
+

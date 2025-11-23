@@ -15,7 +15,8 @@
       "Bash(npm run build:*)",
       "Bash(make:*)",
       "Bash(chmod:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(xargs ls:*)"
     ],
     "deny": [],
     "ask": []

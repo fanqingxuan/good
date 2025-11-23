@@ -226,6 +226,7 @@ export default {
 
 <style lang="scss" scoped>
 @import '@/styles/variables.scss';
+@import '@/styles/mixins.scss';
 
 .page-header {
   display: flex;
@@ -312,4 +313,90 @@ export default {
     color: $text-primary;
   }
 }
+
+// 移动端页面头部适配
+@include mobile {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+
+    .header-content {
+      .page-title {
+        font-size: 20px;
+
+        i {
+          font-size: 22px;
+        }
+      }
+
+      .page-description {
+        font-size: 13px;
+      }
+    }
+
+    .el-button {
+      width: 100%;
+    }
+  }
+}
+
+// 移动端表格适配
+@include mobile {
+  .custom-table {
+    .el-table {
+      font-size: 12px;
+
+      ::v-deep .el-table__header th,
+      ::v-deep .el-table__body td {
+        padding: 6px 0;
+      }
+
+      // 隐藏创建时间列
+      ::v-deep .el-table__header th:nth-child(3),
+      ::v-deep .el-table__body td:nth-child(3) {
+        display: none;
+      }
+    }
+
+    .action-buttons {
+      flex-direction: column;
+      gap: 5px;
+
+      .el-button {
+        width: 100%;
+        margin-left: 0 !important;
+      }
+    }
+
+    .id-badge {
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+  }
+}
+
+// 移动端对话框适配
+@include mobile {
+  ::v-deep .el-dialog {
+    width: 95% !important;
+    margin-top: 5vh !important;
+
+    .el-dialog__body {
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 15px;
+    }
+
+    .el-form-item__label {
+      font-size: 14px;
+    }
+
+    .el-input__inner,
+    .el-textarea__inner {
+      font-size: 14px;
+    }
+  }
+}
 </style>
+

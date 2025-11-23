@@ -1058,7 +1058,9 @@ export default {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@import "@/styles/mixins.scss";
+
 .link-type {
   color: #409EFF;
   cursor: pointer;
@@ -1068,19 +1070,438 @@ export default {
 }
 
 /* 日期范围选择器分隔符样式调整 */
-.filter-container >>> .el-date-editor .el-range-separator {
+.filter-container ::v-deep .el-date-editor .el-range-separator {
   padding: 0 10px;
   width: auto;
 }
 
 /* 隐藏数字输入框的上下箭头 */
-.el-input >>> input[type="number"]::-webkit-outer-spin-button,
-.el-input >>> input[type="number"]::-webkit-inner-spin-button {
+.el-input ::v-deep input[type="number"]::-webkit-outer-spin-button,
+.el-input ::v-deep input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
 
-.el-input >>> input[type="number"] {
+.el-input ::v-deep input[type="number"] {
   -moz-appearance: textfield;
+}
+
+// 移动端过滤区适配 - 完全垂直布局
+@include mobile {
+  .filter-container {
+    display: flex;
+    flex-direction: column;
+
+    .el-date-picker,
+    .el-input,
+    .el-select {
+      width: 100% !important;
+      margin-bottom: 10px;
+      margin-right: 0 !important;
+    }
+
+    .filter-item {
+      width: 100%;
+      margin-left: 0 !important;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+
+    .el-button {
+      width: 100%;
+      margin-left: 0 !important;
+    }
+  }
+}
+
+// 移动端主表格适配 - 只显示核心列
+@include mobile {
+  .el-table {
+    font-size: 11px;
+
+    ::v-deep .el-table__header th,
+    ::v-deep .el-table__body td {
+      padding: 5px 2px;
+
+      .cell {
+        padding: 0 5px;
+        line-height: 1.4;
+      }
+    }
+
+    // 只保留核心列：报价单号、工程名称、状态、操作
+    // 隐藏：ID、工程编号、备注、总工时、总金额、所有人员时间字段
+    ::v-deep .el-table__header th:nth-child(1),  // ID
+    ::v-deep .el-table__body td:nth-child(1),
+    ::v-deep .el-table__header th:nth-child(4),  // 工程编号
+    ::v-deep .el-table__body td:nth-child(4),
+    ::v-deep .el-table__header th:nth-child(5),  // 备注
+    ::v-deep .el-table__body td:nth-child(5),
+    ::v-deep .el-table__header th:nth-child(7),  // 总工时
+    ::v-deep .el-table__body td:nth-child(7),
+    ::v-deep .el-table__header th:nth-child(8),  // 总金额
+    ::v-deep .el-table__body td:nth-child(8),
+    ::v-deep .el-table__header th:nth-child(9),  // 创建人
+    ::v-deep .el-table__body td:nth-child(9),
+    ::v-deep .el-table__header th:nth-child(10), // 创建时间
+    ::v-deep .el-table__body td:nth-child(10),
+    ::v-deep .el-table__header th:nth-child(11), // 审批人
+    ::v-deep .el-table__body td:nth-child(11),
+    ::v-deep .el-table__header th:nth-child(12), // 审批时间
+    ::v-deep .el-table__body td:nth-child(12),
+    ::v-deep .el-table__header th:nth-child(13), // 废弃人
+    ::v-deep .el-table__body td:nth-child(13),
+    ::v-deep .el-table__header th:nth-child(14), // 废弃时间
+    ::v-deep .el-table__body td:nth-child(14) {
+      display: none;
+    }
+
+    // 操作列按钮垂直堆叠
+    ::v-deep .el-table__body td:nth-child(15) {
+      .cell {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        padding: 5px;
+
+        .el-button {
+          width: 100%;
+          margin-left: 0 !important;
+          padding: 5px 10px;
+          font-size: 12px;
+        }
+      }
+    }
+  }
+}
+
+// 平板适配 - 部分显示
+@include tablet {
+  .el-table {
+    font-size: 12px;
+
+    // 隐藏部分列
+    ::v-deep .el-table__header th:nth-child(5),  // 备注
+    ::v-deep .el-table__body td:nth-child(5),
+    ::v-deep .el-table__header th:nth-child(7),  // 总工时
+    ::v-deep .el-table__body td:nth-child(7),
+    ::v-deep .el-table__header th:nth-child(11), // 审批人
+    ::v-deep .el-table__body td:nth-child(11),
+    ::v-deep .el-table__header th:nth-child(12), // 审批时间
+    ::v-deep .el-table__body td:nth-child(12),
+    ::v-deep .el-table__header th:nth-child(13), // 废弃人
+    ::v-deep .el-table__body td:nth-child(13),
+    ::v-deep .el-table__header th:nth-child(14)  // 废弃时间
+    ::v-deep .el-table__body td:nth-child(14) {
+      display: none;
+    }
+  }
+}
+
+// 移动端对话框适配 - 全屏显示
+@include mobile {
+  ::v-deep .el-dialog {
+    width: 100% !important;
+    margin: 0 !important;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+
+    .el-dialog__header {
+      padding: 15px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .el-dialog__body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px 10px;
+    }
+
+    .el-dialog__footer {
+      padding: 10px 15px;
+      border-top: 1px solid #eee;
+    }
+
+    // 表单响应式
+    .el-form {
+      .el-row {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+
+        .el-col {
+          padding: 0 !important;
+          width: 100% !important;
+          max-width: 100% !important;
+        }
+      }
+
+      .el-form-item {
+        margin-bottom: 15px;
+
+        .el-form-item__label {
+          font-size: 13px;
+          padding: 0;
+          line-height: 1.5;
+          width: 80px !important;
+        }
+
+        .el-form-item__content {
+          margin-left: 80px !important;
+        }
+      }
+
+      .el-input__inner,
+      .el-textarea__inner {
+        font-size: 14px;
+      }
+    }
+
+    // 对话框内的明细表格 - 横向滚动
+    .el-table {
+      font-size: 11px;
+      min-width: 100%;
+
+      ::v-deep .el-table__header-wrapper,
+      ::v-deep .el-table__body-wrapper {
+        overflow-x: auto;
+      }
+
+      ::v-deep .el-table__header th,
+      ::v-deep .el-table__body td {
+        padding: 5px 2px;
+
+        .cell {
+          padding: 0 3px;
+          font-size: 11px;
+        }
+      }
+
+      ::v-deep .el-input__inner {
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+
+      ::v-deep .el-button--mini {
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+    }
+
+    // 报价单详情对话框的 el-descriptions
+    .el-descriptions {
+      ::v-deep .el-descriptions__header {
+        margin-bottom: 10px;
+      }
+
+      ::v-deep .el-descriptions-item__label {
+        font-size: 12px;
+        width: 80px !important;
+        padding: 8px 5px !important;
+      }
+
+      ::v-deep .el-descriptions-item__content {
+        font-size: 12px;
+        padding: 8px 5px !important;
+      }
+    }
+  }
+
+  // ========== 选择产品对话框专属样式 ==========
+  .el-dialog__wrapper {
+    // 选择产品对话框内的搜索区域
+    .el-dialog__body > div:first-child {
+      display: flex;
+      flex-direction: column;
+      margin-bottom: 15px !important;
+
+      .el-input {
+        width: 100% !important;
+        margin-right: 0 !important;
+        margin-bottom: 10px;
+      }
+
+      .el-button {
+        width: 100%;
+        margin-left: 0 !important;
+      }
+    }
+
+    // 选择产品表格优化
+    .el-table {
+      // 移动端确保固定列正常显示
+      ::v-deep .el-table__fixed {
+        position: relative !important; // 取消绝对定位
+        left: auto !important;
+        height: auto !important;
+        box-shadow: none !important;
+        z-index: auto !important;
+      }
+
+      ::v-deep .el-table__fixed-right {
+        display: none !important;
+      }
+
+      ::v-deep .el-table__fixed-right-patch {
+        display: none !important;
+      }
+
+      // 主表格容器
+      ::v-deep .el-table__body-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      // 表头和单元格样式
+      ::v-deep .el-table__header th,
+      ::v-deep .el-table__body td {
+        padding: 8px 5px;
+
+        .cell {
+          padding: 0 5px;
+          font-size: 12px;
+          line-height: 1.4;
+        }
+      }
+
+      // 隐藏部分非关键列
+      // 选择框是第1列，产品名称是第2列，产品编号是第3列，规格型号是第4列
+      ::v-deep .el-table__body tr td:nth-child(4),  // 规格型号
+      ::v-deep .el-table__header tr th:nth-child(4) {
+        display: none;
+      }
+
+      // 隐藏单位列（在主表格中，计算好位置）
+      ::v-deep .el-table__body tr td:nth-child(7),  // 单位（动态属性列数不定）
+      ::v-deep .el-table__header tr th:nth-child(7) {
+        display: none;
+      }
+
+      // 隐藏安装单价
+      ::v-deep .el-table__body tr td:nth-child(9),
+      ::v-deep .el-table__header tr th:nth-child(9) {
+        display: none;
+      }
+
+      // 隐藏工时
+      ::v-deep .el-table__body tr td:nth-child(10),
+      ::v-deep .el-table__header tr th:nth-child(10) {
+        display: none;
+      }
+
+      // 选择框列 - 确保可见
+      ::v-deep .el-table__fixed {
+        .el-table__header th,
+        .el-table__body td {
+          background: #fff !important;
+
+          .el-checkbox {
+            display: inline-block !important;
+          }
+        }
+
+        // 选择框列宽度
+        .el-table__header th:first-child,
+        .el-table__body td:first-child {
+          min-width: 45px !important;
+        }
+
+        // 产品名称列
+        .el-table__header th:nth-child(2),
+        .el-table__body td:nth-child(2) {
+          min-width: 140px !important;
+        }
+      }
+
+      // 价格列高亮
+      ::v-deep .el-table__body tr td:nth-child(8) .cell {
+        font-weight: 600;
+        color: #f56c6c;
+      }
+    }
+
+    // h4标题优化
+    h4 {
+      font-size: 14px;
+      margin-top: 15px !important;
+      margin-bottom: 10px !important;
+    }
+  }
+
+  // ========== el-descriptions 单列布局 ==========
+  ::v-deep .el-descriptions {
+    .el-descriptions__body {
+      .el-descriptions__table {
+        display: block !important;
+
+        tbody {
+          display: block !important;
+
+          tr {
+            display: block !important;
+            border-bottom: 1px solid #ebeef5;
+
+            &:last-child {
+              border-bottom: none;
+            }
+
+            .el-descriptions-item__cell {
+              display: block !important;
+              width: 100% !important;
+              border: none !important;
+            }
+
+            .el-descriptions-item__label {
+              display: block;
+              width: 100% !important;
+              background: #fafafa !important;
+              border-bottom: 1px solid #ebeef5;
+              font-weight: 600;
+            }
+
+            .el-descriptions-item__content {
+              display: block;
+              width: 100% !important;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// 移动端按钮组垂直排列
+@include mobile {
+  .dialog-footer {
+    display: flex;
+    flex-direction: column;
+    padding: 10px 15px;
+
+    .el-button {
+      width: 100%;
+      margin-left: 0 !important;
+      margin-bottom: 10px;
+
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+  }
+}
+
+// 平板对话框适配
+@include tablet {
+  ::v-deep .el-dialog {
+    width: 90% !important;
+
+    .el-table {
+      font-size: 12px;
+    }
+  }
 }
 </style>
