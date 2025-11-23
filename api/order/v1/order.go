@@ -58,6 +58,7 @@ type OrderItemDetail struct {
 	Pinyin         string  `json:"pinyin"`
 	Spec           string  `json:"spec"`
 	UnitPrice      float64 `json:"unitPrice"`
+	InstallPrice   float64 `json:"installPrice"`
 	TaxRate        float64 `json:"taxRate"`
 	Quantity       float64 `json:"quantity"`
 	WorkHours      float64 `json:"workHours"`

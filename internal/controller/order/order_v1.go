@@ -275,7 +275,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		TotalAmount:     amountResult.Total,
 	}
 
-	// 查询报价单项
+	// 查询报价单项（从product表JOIN获取install_price）
 	var items []struct {
 		Id             uint    `json:"id"`
 		ProductId      uint    `json:"product_id"`
@@ -284,13 +284,16 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 		Pinyin         string  `json:"pinyin"`
 		Spec           string  `json:"spec"`
 		UnitPrice      float64 `json:"unit_price"`
+		InstallPrice   float64 `json:"install_price"`
 		TaxRate        float64 `json:"tax_rate"`
 		Quantity       float64 `json:"quantity"`
 		WorkHoursTotal float64 `json:"work_hours_total"`
 	}
 
-	err = g.DB().Model("order_item").
-		Where("order_id", req.Id).
+	err = g.DB().Model("order_item oi").
+		LeftJoin("product p", "oi.product_id = p.id").
+		Fields("oi.id, oi.product_id, oi.product_name, oi.product_code, oi.pinyin, oi.spec, oi.unit_price, oi.tax_rate, oi.quantity, oi.work_hours_total, p.install_price").
+		Where("oi.order_id", req.Id).
 		Scan(&items)
 	if err != nil {
 		return nil, err
@@ -312,6 +315,7 @@ func (c *ControllerV1) Detail(ctx context.Context, req *v1.OrderDetailReq) (res 
 			Pinyin:         item.Pinyin,
 			Spec:           item.Spec,
 			UnitPrice:      item.UnitPrice,
+			InstallPrice:   item.InstallPrice,
 			TaxRate:        item.TaxRate,
 			Quantity:       item.Quantity,
 			WorkHours:      workHours,
@@ -610,20 +614,23 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		return nil, err
 	}
 
-	// 查询报价单项（包含单位）
+	// 查询报价单项（从product表JOIN获取install_price）
 	var items []struct {
 		ProductId      uint    `json:"product_id"`
 		ProductName    string  `json:"product_name"`
 		ProductCode    string  `json:"product_code"`
 		Spec           string  `json:"spec"`
 		UnitPrice      float64 `json:"unit_price"`
+		InstallPrice   float64 `json:"install_price"`
 		TaxRate        float64 `json:"tax_rate"`
 		Quantity       float64 `json:"quantity"`
 		WorkHoursTotal float64 `json:"work_hours_total"`
 	}
 
-	err = g.DB().Model("order_item").
-		Where("order_id", req.Id).
+	err = g.DB().Model("order_item oi").
+		LeftJoin("product p", "oi.product_id = p.id").
+		Fields("oi.product_id, oi.product_name, oi.product_code, oi.spec, oi.unit_price, oi.tax_rate, oi.quantity, oi.work_hours_total, p.install_price").
+		Where("oi.order_id", req.Id).
 		Scan(&items)
 	if err != nil {
 		return nil, err
@@ -637,6 +644,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		Spec           string
 		UnitName       string
 		UnitPrice      float64
+		InstallPrice   float64
 		TaxRate        float64
 		Quantity       float64
 		WorkHoursTotal float64
@@ -677,6 +685,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 			Spec:           item.Spec,
 			UnitName:       product.UnitName,
 			UnitPrice:      item.UnitPrice,
+			InstallPrice:   item.InstallPrice,
 			TaxRate:        item.TaxRate,
 			Quantity:       item.Quantity,
 			WorkHoursTotal: item.WorkHoursTotal,
@@ -757,8 +766,8 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		return nil, err
 	}
 
-	// 计算总列数：序号 + 产品编号 + 产品名称 + 规格型号 + 自定义属性数量 + 单位 + 数量 + 单价 + 金额 + 税率 + 备注
-	totalCols := 11 + len(customAttrs) // 基础11列 + 自定义属性列
+	// 计算总列数：序号 + 产品编号 + 产品名称 + 规格型号 + 自定义属性数量 + 单位 + 数量 + 单价 + 金额 + 安装单价 + 安装费用 + 税率 + 备注
+	totalCols := 13 + len(customAttrs) // 基础13列 + 自定义属性列
 
 	// 第一行：合并单元格，居中显示"报价单"
 	lastCol, _ := excelize.ColumnNumberToName(totalCols)
@@ -783,7 +792,7 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		headers = append(headers, attr.AttrName)
 	}
 	// 添加固定列
-	headers = append(headers, "单位", "数量", "单价", "金额", "税率", "备注")
+	headers = append(headers, "单位", "数量", "单价", "金额", "安装单价", "安装费用", "税率", "备注")
 
 	col := 1
 	for _, header := range headers {
@@ -862,6 +871,19 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 		f.SetCellStyle(sheetName, cell, cell, dataStyle)
 		col++
 
+		// 安装单价
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, item.InstallPrice)
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
+		// 安装费用
+		installFee := item.InstallPrice * item.Quantity
+		cell, _ = excelize.CoordinatesToCellName(col, row)
+		f.SetCellValue(sheetName, cell, fmt.Sprintf("%.2f", installFee))
+		f.SetCellStyle(sheetName, cell, cell, dataStyle)
+		col++
+
 		// 税率（数值类型）
 		cell, _ = excelize.CoordinatesToCellName(col, row)
 		f.SetCellValue(sheetName, cell, item.TaxRate)
@@ -902,10 +924,16 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 	amountCol, _ := excelize.ColumnNumberToName(8 + len(customAttrs))
 	f.SetColWidth(sheetName, amountCol, amountCol, 12) // 金额
 
-	taxCol, _ := excelize.ColumnNumberToName(9 + len(customAttrs))
+	installPriceCol, _ := excelize.ColumnNumberToName(9 + len(customAttrs))
+	f.SetColWidth(sheetName, installPriceCol, installPriceCol, 12) // 安装单价
+
+	installFeeCol, _ := excelize.ColumnNumberToName(10 + len(customAttrs))
+	f.SetColWidth(sheetName, installFeeCol, installFeeCol, 12) // 安装费用
+
+	taxCol, _ := excelize.ColumnNumberToName(11 + len(customAttrs))
 	f.SetColWidth(sheetName, taxCol, taxCol, 10) // 税率
 
-	remarkCol, _ := excelize.ColumnNumberToName(10 + len(customAttrs))
+	remarkCol, _ := excelize.ColumnNumberToName(12 + len(customAttrs))
 	f.SetColWidth(sheetName, remarkCol, remarkCol, 20) // 备注
 
 	// 获取HTTP请求对象

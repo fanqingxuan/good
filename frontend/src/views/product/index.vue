@@ -74,6 +74,11 @@
           <span>¥{{ row.taxPrice }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="安装单价" width="100px">
+        <template slot-scope="{row}">
+          <span>¥{{ row.installPrice }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="工时(h)" width="80px">
         <template slot-scope="{row}">
           <span>{{ row.workHours }}</span>
@@ -138,6 +143,9 @@
         </el-form-item>
         <el-form-item label="税点(%)">
           <el-input-number v-model="temp.taxRate" :precision="2" :step="0.1" :min="0" :max="100" />
+        </el-form-item>
+        <el-form-item label="安装单价">
+          <el-input-number v-model="temp.installPrice" :precision="2" :step="0.1" :min="0" />
         </el-form-item>
         <el-form-item label="工时(小时)">
           <el-input-number v-model="temp.workHours" :precision="2" :step="0.1" :min="0" />
@@ -349,6 +357,7 @@ export default {
         spec: '',
         taxPrice: 0,
         taxRate: 0.13,
+        installPrice: 0,
         workHours: 0,
         customAttrs: []
       },
@@ -399,6 +408,7 @@ export default {
         spec: '',
         taxPrice: 0,
         taxRate: 0.13,
+        installPrice: 0,
         workHours: 0,
         customAttrs: []
       }

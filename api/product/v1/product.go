@@ -20,20 +20,21 @@ type ProductListRes struct {
 }
 
 type ProductItem struct {
-	Id        uint    `json:"id"`
-	Name      string  `json:"name"`
-	Pinyin    string  `json:"pinyin"`
-	Code      string  `json:"code"`
-	UnitId    uint    `json:"unitId"`
-	UnitName  string  `json:"unitName"`
-	Spec      string  `json:"spec"`
-	Status    int     `json:"status"`
-	TaxPrice  float64 `json:"taxPrice"`
-	TaxRate   float64 `json:"taxRate"`
-	WorkHours float64 `json:"workHours"`
-	IsSystem  int     `json:"isSystem"`
-	CreatedAt string  `json:"createdAt"`
-	UpdatedAt string  `json:"updatedAt"`
+	Id           uint    `json:"id"`
+	Name         string  `json:"name"`
+	Pinyin       string  `json:"pinyin"`
+	Code         string  `json:"code"`
+	UnitId       uint    `json:"unitId"`
+	UnitName     string  `json:"unitName"`
+	Spec         string  `json:"spec"`
+	Status       int     `json:"status"`
+	TaxPrice     float64 `json:"taxPrice"`
+	TaxRate      float64 `json:"taxRate"`
+	InstallPrice float64 `json:"installPrice"`
+	WorkHours    float64 `json:"workHours"`
+	IsSystem     int     `json:"isSystem"`
+	CreatedAt    string  `json:"createdAt"`
+	UpdatedAt    string  `json:"updatedAt"`
 }
 
 // 产品详情请求
@@ -56,16 +57,17 @@ type ProductCustomAttr struct {
 
 // 创建产品请求
 type ProductCreateReq struct {
-	g.Meta      `path:"/product/create" tags:"Product" method:"post" summary:"创建产品"`
-	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
-	Code        string                       `json:"code" dc:"产品编号"`
-	UnitId      uint                         `json:"unitId" dc:"单位ID"`
-	Spec        string                       `json:"spec" dc:"规格"`
-	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`
-	TaxRate     float64                      `json:"taxRate" dc:"税点"`
-	WorkHours   float64                      `json:"workHours" v:"min:0" dc:"工时"`
-	IsSystem    int                          `json:"isSystem" dc:"是否系统内置"`
-	CustomAttrs []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
+	g.Meta       `path:"/product/create" tags:"Product" method:"post" summary:"创建产品"`
+	Name         string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
+	Code         string                       `json:"code" dc:"产品编号"`
+	UnitId       uint                         `json:"unitId" dc:"单位ID"`
+	Spec         string                       `json:"spec" dc:"规格"`
+	TaxPrice     float64                      `json:"taxPrice" dc:"含税价格"`
+	TaxRate      float64                      `json:"taxRate" dc:"税点"`
+	InstallPrice float64                      `json:"installPrice" dc:"安装单价"`
+	WorkHours    float64                      `json:"workHours" v:"min:0" dc:"工时"`
+	IsSystem     int                          `json:"isSystem" dc:"是否系统内置"`
+	CustomAttrs  []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
 }
 
 type ProductCustomAttrValueItem struct {
@@ -79,17 +81,18 @@ type ProductCreateRes struct {
 
 // 更新产品请求
 type ProductUpdateReq struct {
-	g.Meta      `path:"/product/update" tags:"Product" method:"post" summary:"更新产品"`
-	Id          uint                         `json:"id" v:"required" dc:"产品ID"`
-	Name        string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
-	Code        string                       `json:"code" dc:"产品编号"`
-	UnitId      uint                         `json:"unitId" dc:"单位ID"`
-	Spec        string                       `json:"spec" dc:"规格"`
-	TaxPrice    float64                      `json:"taxPrice" dc:"含税价格"`
-	TaxRate     float64                      `json:"taxRate" dc:"税点"`
-	WorkHours   float64                      `json:"workHours" v:"min:0" dc:"工时"`
-	IsSystem    int                          `json:"isSystem" dc:"是否系统内置"`
-	CustomAttrs []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
+	g.Meta       `path:"/product/update" tags:"Product" method:"post" summary:"更新产品"`
+	Id           uint                         `json:"id" v:"required" dc:"产品ID"`
+	Name         string                       `json:"name" v:"required|length:1,200" dc:"产品名称"`
+	Code         string                       `json:"code" dc:"产品编号"`
+	UnitId       uint                         `json:"unitId" dc:"单位ID"`
+	Spec         string                       `json:"spec" dc:"规格"`
+	TaxPrice     float64                      `json:"taxPrice" dc:"含税价格"`
+	TaxRate      float64                      `json:"taxRate" dc:"税点"`
+	InstallPrice float64                      `json:"installPrice" dc:"安装单价"`
+	WorkHours    float64                      `json:"workHours" v:"min:0" dc:"工时"`
+	IsSystem     int                          `json:"isSystem" dc:"是否系统内置"`
+	CustomAttrs  []ProductCustomAttrValueItem `json:"customAttrs" dc:"自定义属性"`
 }
 
 type ProductUpdateRes struct {

@@ -238,6 +238,16 @@
                   ¥{{ row.unitPrice }}
                 </template>
               </el-table-column>
+              <el-table-column label="安装单价" width="100">
+                <template slot-scope="{row}">
+                  ¥{{ row.installPrice || 0 }}
+                </template>
+              </el-table-column>
+              <el-table-column label="安装费用" width="100">
+                <template slot-scope="{row}">
+                  ¥{{ ((row.installPrice || 0) * (row.quantity || 0)).toFixed(2) }}
+                </template>
+              </el-table-column>
               <el-table-column label="工时" width="80">
                 <template slot-scope="{row}">
                   {{ row.workHours || 0 }}
@@ -298,6 +308,11 @@
         <el-table-column prop="taxPrice" label="含税价格" width="100">
           <template slot-scope="{row}">
             ¥{{ row.taxPrice }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="installPrice" label="安装单价" width="100">
+          <template slot-scope="{row}">
+            ¥{{ row.installPrice || 0 }}
           </template>
         </el-table-column>
         <el-table-column prop="workHours" label="工时(h)" width="80" />
@@ -362,6 +377,16 @@
           <el-table-column prop="unitPrice" label="单价" width="100">
             <template slot-scope="{row}">
               ¥{{ row.unitPrice }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="installPrice" label="安装单价" width="100">
+            <template slot-scope="{row}">
+              ¥{{ row.installPrice || 0 }}
+            </template>
+          </el-table-column>
+          <el-table-column label="安装费用" width="100">
+            <template slot-scope="{row}">
+              ¥{{ ((row.installPrice || 0) * (row.quantity || 0)).toFixed(2) }}
             </template>
           </el-table-column>
           <el-table-column prop="workHoursTotal" label="工时合计" width="100" />
@@ -573,6 +598,7 @@ export default {
                 spec: item.spec,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
+                installPrice: item.installPrice || 0,
                 workHours: item.workHours || 0,
                 customAttrs: detailResponse.customAttrs || []
               }
@@ -585,6 +611,7 @@ export default {
                 spec: item.spec,
                 quantity: item.quantity,
                 unitPrice: item.unitPrice,
+                installPrice: item.installPrice || 0,
                 workHours: item.workHours || 0,
                 customAttrs: []
               }
@@ -616,6 +643,7 @@ export default {
         spec: '',
         quantity: 1,
         unitPrice: 0,
+        installPrice: 0,
         workHours: 0
       })
     },
@@ -708,6 +736,7 @@ export default {
           spec: product.spec,
           quantity: 1,
           unitPrice: product.taxPrice || 0,
+          installPrice: product.installPrice || 0,
           workHours: product.workHours || 0,
           customAttrs: product.customAttrs || [] // 添加自定义属性
         }
@@ -734,6 +763,7 @@ export default {
           this.temp.items[index].productCode = product.code
           this.temp.items[index].spec = product.spec
           this.temp.items[index].unitPrice = product.taxPrice || 0
+          this.temp.items[index].installPrice = product.installPrice || 0
           this.temp.items[index].workHours = product.workHours || 0
           this.temp.items[index].customAttrs = response.customAttrs || []
           this.$forceUpdate()
@@ -743,6 +773,7 @@ export default {
           this.temp.items[index].productCode = product.code
           this.temp.items[index].spec = product.spec
           this.temp.items[index].unitPrice = product.taxPrice || 0
+          this.temp.items[index].installPrice = product.installPrice || 0
           this.temp.items[index].workHours = product.workHours || 0
           this.temp.items[index].customAttrs = []
         })

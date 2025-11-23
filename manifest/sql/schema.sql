@@ -220,3 +220,5 @@ VALUES ('admin', '0192023a7bbd73250516f069df18b500', '系统管理员', '1380013
 ALTER TABLE product ADD COLUMN created_by INT UNSIGNED DEFAULT 0 COMMENT '创建人ID' AFTER is_system;
 ALTER TABLE user ADD COLUMN user_type TINYINT UNSIGNED DEFAULT 1 COMMENT '用户类型：1=超级管理员，2=普通管理员，3=普通用户'
     AFTER username;
+
+ALTER TABLE product ADD COLUMN install_price DECIMAL(10,2) DEFAULT 0 COMMENT '安装单价' AFTER tax_rate;

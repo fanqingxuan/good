@@ -71,6 +71,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 		Status       int     `json:"status"`
 		TaxPrice     float64 `json:"tax_price"`
 		TaxRate      float64 `json:"tax_rate"`
+		InstallPrice float64 `json:"install_price"`
 		WorkHours    float64 `json:"work_hours"`
 		IsSystem     int     `json:"is_system"`
 		CreatedAt    string  `json:"created_at"`
@@ -125,6 +126,7 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.ProductListReq) (res *v
 			Status:       prod.Status,
 			TaxPrice:     prod.TaxPrice,
 			TaxRate:      prod.TaxRate,
+			InstallPrice: prod.InstallPrice,
 			WorkHours:    prod.WorkHours,
 			IsSystem:     prod.IsSystem,
 			CreatedAt:    prod.CreatedAt,
@@ -260,17 +262,18 @@ func (c *ControllerV1) Create(ctx context.Context, req *v1.ProductCreateReq) (re
 	err = g.DB().Transaction(ctx, func(ctx context.Context, tx gdb.TX) error {
 		// 插入产品
 		result, err := tx.Model("product").Data(g.Map{
-			"name":        req.Name,
-			"pinyin":      pinyinStr,
-			"code":        req.Code,
-			"unit_id":     req.UnitId,
-			"spec":        req.Spec,
-			"tax_price":   req.TaxPrice,
-			"tax_rate":    req.TaxRate,
-			"work_hours":  req.WorkHours,
-			"is_system":   req.IsSystem,
-			"created_by":  userId,
-			"status":      1,
+			"name":          req.Name,
+			"pinyin":        pinyinStr,
+			"code":          req.Code,
+			"unit_id":       req.UnitId,
+			"spec":          req.Spec,
+			"tax_price":     req.TaxPrice,
+			"tax_rate":      req.TaxRate,
+			"install_price": req.InstallPrice,
+			"work_hours":    req.WorkHours,
+			"is_system":     req.IsSystem,
+			"created_by":    userId,
+			"status":        1,
 		}).Insert()
 		if err != nil {
 			return err
@@ -349,15 +352,16 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.ProductUpdateReq) (re
 		_, err := tx.Model("product").
 			Where("id", req.Id).
 			Data(g.Map{
-				"name":        req.Name,
-				"pinyin":      pinyinStr,
-				"code":        req.Code,
-				"unit_id":     req.UnitId,
-				"spec":        req.Spec,
-				"tax_price":   req.TaxPrice,
-				"tax_rate":    req.TaxRate,
-				"work_hours":  req.WorkHours,
-				"is_system":   req.IsSystem,
+				"name":          req.Name,
+				"pinyin":        pinyinStr,
+				"code":          req.Code,
+				"unit_id":       req.UnitId,
+				"spec":          req.Spec,
+				"tax_price":     req.TaxPrice,
+				"tax_rate":      req.TaxRate,
+				"install_price": req.InstallPrice,
+				"work_hours":    req.WorkHours,
+				"is_system":     req.IsSystem,
 			}).Update()
 		if err != nil {
 			return err
@@ -488,7 +492,7 @@ func (c *ControllerV1) ImportTemplate(ctx context.Context, req *v1.ProductImport
 	// 构建表头
 	headers := []string{
 		"产品ID", "产品名称*", "产品编号", "单位", "规格",
-		"含税价格", "税点", "工时",
+		"含税价格", "税点", "安装单价", "工时",
 	}
 	// 添加自定义属性列
 	for _, attr := range customAttrs {
@@ -518,7 +522,7 @@ func (c *ControllerV1) ImportTemplate(ctx context.Context, req *v1.ProductImport
 	// 写入示例数据（第三行）
 	sampleData := []interface{}{
 		"", "示例产品名称", "P001", "个", "10*20*30",
-		100.00, 13.00, 2.50,
+		100.00, 13.00, 50.00, 2.50,
 	}
 	// 自定义属性示例
 	for range customAttrs {
@@ -606,7 +610,7 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 	// 构建期望的表头（与模板一致）
 	expectedHeaders := []string{
 		"产品ID", "产品名称*", "产品编号", "单位", "规格",
-		"含税价格", "税点", "工时",
+		"含税价格", "税点", "安装单价", "工时",
 	}
 
 	// 获取所有自定义属性，构建完整的期望表头
@@ -694,16 +698,17 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 
 	// 第一阶段：验证所有数据，收集所有错误
 	type ImportRow struct {
-		rowNum      int
-		productId   uint
-		productName string
-		productCode string
-		unitId      uint
-		spec        string
-		taxPrice    float64
-		taxRate     float64
-		workHours   float64
-		customAttrs []struct {
+		rowNum       int
+		productId    uint
+		productName  string
+		productCode  string
+		unitId       uint
+		spec         string
+		taxPrice     float64
+		taxRate      float64
+		installPrice float64
+		workHours    float64
+		customAttrs  []struct {
 			attrId    uint
 			attrValue string
 		}
@@ -795,9 +800,20 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 			}
 		}
 
-		// 工时
+		// 安装单价
 		if len(row) > 7 && row[7] != "" {
-			hours, err := strconv.ParseFloat(row[7], 64)
+			installPrice, err := strconv.ParseFloat(row[7], 64)
+			if err != nil {
+				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 安装单价格式错误", rowNum))
+				hasError = true
+			} else {
+				importRow.installPrice = installPrice
+			}
+		}
+
+		// 工时
+		if len(row) > 8 && row[8] != "" {
+			hours, err := strconv.ParseFloat(row[8], 64)
 			if err != nil {
 				res.Errors = append(res.Errors, fmt.Sprintf("第%d行: 工时格式错误", rowNum))
 				hasError = true
@@ -807,7 +823,7 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 		}
 
 		// 自定义属性
-		for j := 8; j < len(row) && j < len(headers); j++ {
+		for j := 9; j < len(row) && j < len(headers); j++ {
 			attrName := headers[j]
 			attrValue := strings.TrimSpace(row[j])
 
@@ -898,17 +914,18 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 			if importRow.productId == 0 {
 				// 新增
 				result, err := tx.Model("product").Data(g.Map{
-					"name":       importRow.productName,
-					"pinyin":     pinyinStr,
-					"code":       importRow.productCode,
-					"unit_id":    importRow.unitId,
-					"spec":       importRow.spec,
-					"tax_price":  importRow.taxPrice,
-					"tax_rate":   importRow.taxRate,
-					"work_hours": importRow.workHours,
-					"is_system":  1,
-					"created_by": userId,
-					"status":     1,
+					"name":          importRow.productName,
+					"pinyin":        pinyinStr,
+					"code":          importRow.productCode,
+					"unit_id":       importRow.unitId,
+					"spec":          importRow.spec,
+					"tax_price":     importRow.taxPrice,
+					"tax_rate":      importRow.taxRate,
+					"install_price": importRow.installPrice,
+					"work_hours":    importRow.workHours,
+					"is_system":     1,
+					"created_by":    userId,
+					"status":        1,
 				}).Insert()
 				if err != nil {
 					return err
@@ -937,15 +954,16 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 				_, err = tx.Model("product").
 					Where("id", importRow.productId).
 					Data(g.Map{
-						"name":       importRow.productName,
-						"pinyin":     pinyinStr,
-						"code":       importRow.productCode,
-						"unit_id":    importRow.unitId,
-						"spec":       importRow.spec,
-						"tax_price":  importRow.taxPrice,
-						"tax_rate":   importRow.taxRate,
-						"work_hours": importRow.workHours,
-						"is_system":  1,
+						"name":          importRow.productName,
+						"pinyin":        pinyinStr,
+						"code":          importRow.productCode,
+						"unit_id":       importRow.unitId,
+						"spec":          importRow.spec,
+						"tax_price":     importRow.taxPrice,
+						"tax_rate":      importRow.taxRate,
+						"install_price": importRow.installPrice,
+						"work_hours":    importRow.workHours,
+						"is_system":     1,
 					}).Update()
 				if err != nil {
 					return err
