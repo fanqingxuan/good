@@ -12,6 +12,83 @@ import (
 	"demo/api/order/v1"
 )
 
+// splitTextToFit 将文本按指定宽度分割成多行
+// 参数：
+//   - pdf: PDF对象
+//   - text: 要分割的文本
+//   - maxWidth: 最大宽度（减去padding）
+//
+// 返回：
+//   - []string: 分割后的文本行数组
+func splitTextToFit(pdf *gopdf.GoPdf, text string, maxWidth float64) []string {
+	if text == "" {
+		return []string{""}
+	}
+
+	var lines []string
+	runes := []rune(text)
+	currentLine := ""
+
+	for _, r := range runes {
+		testLine := currentLine + string(r)
+		width, _ := pdf.MeasureTextWidth(testLine)
+
+		if width > maxWidth && currentLine != "" {
+			// 当前行已满，保存并开始新行
+			lines = append(lines, currentLine)
+			currentLine = string(r)
+		} else {
+			currentLine = testLine
+		}
+	}
+
+	// 添加最后一行
+	if currentLine != "" {
+		lines = append(lines, currentLine)
+	}
+
+	if len(lines) == 0 {
+		return []string{""}
+	}
+
+	return lines
+}
+
+// drawMultiLineCell 绘制支持多行文本的单元格
+// 参数：
+//   - pdf: PDF对象
+//   - x, y: 单元格左上角坐标
+//   - width: 单元格宽度
+//   - text: 单元格文本
+//   - cellPadding: 单元格内边距
+//   - lineHeight: 行高
+//
+// 返回：
+//   - float64: 实际使用的行高（可能因为多行而增加）
+func drawMultiLineCell(pdf *gopdf.GoPdf, x, y, width float64, text string, cellPadding, lineHeight float64) float64 {
+	// 分割文本
+	maxTextWidth := width - cellPadding*2
+	lines := splitTextToFit(pdf, text, maxTextWidth)
+
+	// 计算实际需要的高度
+	actualHeight := float64(len(lines))*lineHeight + cellPadding*2
+
+	// 绘制边框
+	pdf.RectFromUpperLeftWithStyle(x, y, width, actualHeight, "D")
+
+	// 绘制每一行文本
+	textY := y + cellPadding + 2
+	for _, line := range lines {
+		pdf.SetX(x + cellPadding)
+		pdf.SetY(textY)
+		pdf.Cell(nil, line)
+		textY += lineHeight
+	}
+
+	return actualHeight
+}
+
+
 // ExportPdf 导出报价单明细为PDF
 func (c *ControllerV1) ExportPdf(ctx context.Context, req *v1.OrderExportPdfReq) (res *v1.OrderExportPdfRes, err error) {
 	res = &v1.OrderExportPdfRes{}
@@ -203,102 +280,71 @@ func (c *ControllerV1) ExportPdf(ctx context.Context, req *v1.OrderExportPdfReq)
 	// 数据行
 	yPos += rowHeight
 	var totalAmount float64
+	singleLineHeight := 12.0 // 单行文本高度
 
 	for idx, item := range enrichedItems {
-		xPos = 20.0
+		// 第一步：预计算所有单元格内容，找出最大高度
+		var cellContents []string
+		var maxRowHeight float64 = rowHeight // 至少使用默认行高
 
-		// 序号
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[0], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, fmt.Sprintf("%d", idx+1))
-		xPos += colWidths[0]
+		// 准备所有单元格的内容
+		cellContents = append(cellContents, fmt.Sprintf("%d", idx+1))                    // 序号
+		cellContents = append(cellContents, item.ProductCode)                            // 产品编号
+		cellContents = append(cellContents, item.ProductName)                            // 产品名称
+		cellContents = append(cellContents, item.Spec)                                   // 规格型号
 
-		// 产品编号
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[1], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, item.ProductCode)
-		xPos += colWidths[1]
-
-		// 产品名称
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[2], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, item.ProductName)
-		xPos += colWidths[2]
-
-		// 规格型号
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[3], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, item.Spec)
-		xPos += colWidths[3]
-
-		// 自定义属性值
-		colIdx := 4
+		// 自定义属性
 		for _, attr := range customAttrs {
 			attrValue := item.CustomAttrs[attr.Id]
 			if attrValue == "" {
 				attrValue = "-"
 			}
-			pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-			pdf.SetX(xPos + cellPadding)
-			pdf.SetY(yPos + cellPadding + 2)
-			pdf.Cell(nil, attrValue)
-			xPos += colWidths[colIdx]
-			colIdx++
+			cellContents = append(cellContents, attrValue)
 		}
 
-		// 单位
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, item.UnitName)
-		xPos += colWidths[colIdx]
-		colIdx++
+		cellContents = append(cellContents, item.UnitName)                               // 单位
+		cellContents = append(cellContents, fmt.Sprintf("%.0f", item.Quantity))         // 数量
+		cellContents = append(cellContents, fmt.Sprintf("%.2f", item.UnitPrice))        // 单价
 
-		// 数量
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, fmt.Sprintf("%.0f", item.Quantity))
-		xPos += colWidths[colIdx]
-		colIdx++
-
-		// 单价
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, fmt.Sprintf("%.2f", item.UnitPrice))
-		xPos += colWidths[colIdx]
-		colIdx++
-
-		// 金额
 		amount := item.UnitPrice * item.Quantity
 		totalAmount += amount
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, fmt.Sprintf("%.2f", amount))
-		xPos += colWidths[colIdx]
-		colIdx++
+		cellContents = append(cellContents, fmt.Sprintf("%.2f", amount))                // 金额
+		cellContents = append(cellContents, fmt.Sprintf("%.2f", item.TaxRate))          // 税率
+		cellContents = append(cellContents, order.Remark)                                // 备注
 
-		// 税率
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, fmt.Sprintf("%.2f", item.TaxRate))
-		xPos += colWidths[colIdx]
-		colIdx++
+		// 计算每个单元格需要的高度
+		for i, content := range cellContents {
+			maxTextWidth := colWidths[i] - cellPadding*2
+			lines := splitTextToFit(&pdf, content, maxTextWidth)
+			cellHeight := float64(len(lines))*singleLineHeight + cellPadding*2
+			if cellHeight > maxRowHeight {
+				maxRowHeight = cellHeight
+			}
+		}
 
-		// 备注
-		pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[colIdx], rowHeight, "D")
-		pdf.SetX(xPos + cellPadding)
-		pdf.SetY(yPos + cellPadding + 2)
-		pdf.Cell(nil, order.Remark)
+		// 第二步：使用统一的行高绘制所有单元格
+		xPos = 20.0
 
-		yPos += rowHeight
+		for i, content := range cellContents {
+			// 绘制边框
+			pdf.RectFromUpperLeftWithStyle(xPos, yPos, colWidths[i], maxRowHeight, "D")
+
+			// 分割文本并绘制
+			maxTextWidth := colWidths[i] - cellPadding*2
+			lines := splitTextToFit(&pdf, content, maxTextWidth)
+
+			textY := yPos + cellPadding + 2
+			for _, line := range lines {
+				pdf.SetX(xPos + cellPadding)
+				pdf.SetY(textY)
+				pdf.Cell(nil, line)
+				textY += singleLineHeight
+			}
+
+			xPos += colWidths[i]
+		}
+
+		yPos += maxRowHeight
 
 		// 检查是否需要新页 (A4横向高度595)
 		if yPos > 550 {
