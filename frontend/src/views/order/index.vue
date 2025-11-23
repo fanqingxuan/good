@@ -751,11 +751,22 @@ export default {
       console.log('明细列表（追加后）:', this.temp.items)
 
       this.$message.success(`成功追加 ${this.selectedProducts.length} 个产品`)
-      this.productSelectDialogVisible = false
+
+      // 清空选择
+      this.selectedProducts = []
+      this.$refs.productSelectTable.clearSelection()
+
+      // 刷新产品列表，移除已添加的产品
+      this.getProductListForSelect()
+
       this.calculateWorkHours()
     },
     handleRemoveItem(index) {
       this.temp.items.splice(index, 1)
+      // 如果产品选择对话框是打开状态，刷新产品列表
+      if (this.productSelectDialogVisible) {
+        this.getProductListForSelect()
+      }
     },
     handleProductChange(index) {
       const productId = this.temp.items[index].productId
