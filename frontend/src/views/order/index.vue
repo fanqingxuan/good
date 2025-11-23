@@ -18,7 +18,9 @@
         style="width: 120px"
         class="filter-item"
       >
-        <el-option label="有效" :value="1" />
+        <el-option label="全部" :value="-1" />
+        <el-option label="待审批" :value="1" />
+        <el-option label="已审批" :value="2" />
         <el-option label="已废弃" :value="0" />
       </el-select>
       <el-input
@@ -75,26 +77,16 @@
           <span>{{ row.projectCode || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="创建人" width="100px">
-        <template slot-scope="{row}">
-          <span>{{ row.createdByName }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" width="160px" align="center">
-        <template slot-scope="{row}">
-          <span>{{ row.createdAt }}</span>
-        </template>
-      </el-table-column>
       <el-table-column label="备注" min-width="120px">
         <template slot-scope="{row}">
           <span>{{ row.remark }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="80px" align="center">
+      <el-table-column label="状态" width="100px" align="center">
         <template slot-scope="{row}">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">
-            {{ row.status === 1 ? '有效' : '已废弃' }}
-          </el-tag>
+          <el-tag v-if="row.status === 0" type="info">已废弃</el-tag>
+          <el-tag v-else-if="row.status === 1" type="warning">待审批</el-tag>
+          <el-tag v-else-if="row.status === 2" type="success">已审批</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="总工时(h)" width="100px" align="center">
@@ -107,6 +99,26 @@
           <span>{{ (row.totalAmount || 0).toFixed(2) }}</span>
         </template>
       </el-table-column>
+      <el-table-column label="创建人" width="100px">
+        <template slot-scope="{row}">
+          <span>{{ row.createdByName }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="160px" align="center">
+        <template slot-scope="{row}">
+          <span>{{ row.createdAt }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="审批人" width="100px">
+        <template slot-scope="{row}">
+          <span>{{ row.approvedByName || '-' }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="审批时间" width="180px" align="center">
+        <template slot-scope="{row}">
+          <span>{{ row.approvedAt || '-' }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="废弃人" width="100px">
         <template slot-scope="{row}">
           <span>{{ row.abandonedByName || '-' }}</span>
@@ -117,13 +129,16 @@
           <span>{{ row.abandonedAt || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="360" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="400" class-name="small-padding fixed-width">
         <template slot-scope="{row}">
           <el-button v-if="row.status === 1" type="primary" size="mini" @click="handleUpdate(row)">
             编辑
           </el-button>
           <el-button v-if="row.status === 1" size="mini" type="danger" @click="handleAbandon(row)">
             废弃
+          </el-button>
+          <el-button v-if="row.status === 1 && currentUserType === 1" size="mini" type="success" @click="handleApprove(row)">
+            审批
           </el-button>
           <el-button v-if="currentUserType !== 3" size="mini" type="success" @click="handleExport(row)">
             导出Excel
@@ -339,9 +354,9 @@
         <el-descriptions :column="2" border>
           <el-descriptions-item label="报价单号">{{ orderDetail.orderNo }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="orderDetail.status === 1 ? 'success' : 'info'">
-              {{ orderDetail.status === 1 ? '有效' : '已废弃' }}
-            </el-tag>
+            <el-tag v-if="orderDetail.status === 0" type="info">已废弃</el-tag>
+            <el-tag v-else-if="orderDetail.status === 1" type="warning">待审批</el-tag>
+            <el-tag v-else-if="orderDetail.status === 2" type="success">已审批</el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="工程名称">{{ orderDetail.projectName }}</el-descriptions-item>
           <el-descriptions-item label="工程编号">{{ orderDetail.projectCode || '-' }}</el-descriptions-item>
@@ -434,7 +449,7 @@
 </template>
 
 <script>
-import { getOrderList, getOrderDetail, createOrder, updateOrder, abandonOrder } from '@/api/order'
+import { getOrderList, getOrderDetail, createOrder, updateOrder, abandonOrder, approveOrder } from '@/api/order'
 import { getProductList, getProductDetail } from '@/api/product'
 import { getCustomAttrList } from '@/api/custom-attr'
 import Pagination from '@/components/Pagination'
@@ -454,7 +469,7 @@ export default {
         keyword: '',
         startTime: '',
         endTime: '',
-        status: 1
+        status: -1
       },
       dateRange: [],
       detailDialogVisible: false,
@@ -756,8 +771,8 @@ export default {
       this.selectedProducts = []
       this.$refs.productSelectTable.clearSelection()
 
-      // 刷新产品列表，移除已添加的产品
-      this.getProductListForSelect()
+      // 关闭选择产品对话框
+      this.productSelectDialogVisible = false
 
       this.calculateWorkHours()
     },
@@ -953,6 +968,26 @@ export default {
             type: 'success'
           })
           this.getList()
+        })
+      })
+    },
+    handleApprove(row) {
+      this.$confirm('确定要审批通过该报价单吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }).then(() => {
+        approveOrder({ id: row.id }).then(() => {
+          this.$message({
+            message: '报价单审批成功',
+            type: 'success'
+          })
+          this.getList()
+        }).catch(error => {
+          this.$message({
+            message: error.message || '审批失败',
+            type: 'error'
+          })
         })
       })
     },

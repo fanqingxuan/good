@@ -32,6 +32,9 @@ type OrderItem struct {
 	CreatedByName   string  `json:"createdByName"`
 	CreatedAt       string  `json:"createdAt"`
 	UpdatedAt       string  `json:"updatedAt"`
+	ApprovedBy      uint    `json:"approvedBy"`
+	ApprovedByName  string  `json:"approvedByName"`
+	ApprovedAt      string  `json:"approvedAt"`
 	AbandonedBy     uint    `json:"abandonedBy"`
 	AbandonedByName string  `json:"abandonedByName"`
 	AbandonedAt     string  `json:"abandonedAt"`
@@ -122,4 +125,13 @@ type OrderExportPdfReq struct {
 }
 
 type OrderExportPdfRes struct {
+}
+
+// 审批报价单请求
+type OrderApproveReq struct {
+	g.Meta `path:"/order/approve" tags:"Order" method:"post" summary:"审批报价单"`
+	Id     uint `json:"id" v:"required" dc:"报价单ID"`
+}
+
+type OrderApproveRes struct {
 }

@@ -71,7 +71,8 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 	model := g.DB().Model("order o").
 		LeftJoin("user u1", "o.created_by = u1.id").
 		LeftJoin("user u2", "o.abandoned_by = u2.id").
-		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name")
+		LeftJoin("user u3", "o.approved_by = u3.id").
+		Fields("o.*, u1.real_name as created_by_name, u2.real_name as abandoned_by_name, u3.real_name as approved_by_name")
 
 	// 根据用户类型添加权限过滤
 	// UserTypeSuperAdmin：查看所有
@@ -114,6 +115,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 		CreatedByName   string `json:"created_by_name"`
 		CreatedAt       string `json:"created_at"`
 		UpdatedAt       string `json:"updated_at"`
+		ApprovedBy      uint   `json:"approved_by"`
+		ApprovedByName  string `json:"approved_by_name"`
+		ApprovedAt      string `json:"approved_at"`
 		AbandonedBy     uint   `json:"abandoned_by"`
 		AbandonedByName string `json:"abandoned_by_name"`
 		AbandonedAt     string `json:"abandoned_at"`
@@ -190,6 +194,9 @@ func (c *ControllerV1) List(ctx context.Context, req *v1.OrderListReq) (res *v1.
 			CreatedByName:   ord.CreatedByName,
 			CreatedAt:       ord.CreatedAt,
 			UpdatedAt:       ord.UpdatedAt,
+			ApprovedBy:      ord.ApprovedBy,
+			ApprovedByName:  ord.ApprovedByName,
+			ApprovedAt:      ord.ApprovedAt,
 			AbandonedBy:     ord.AbandonedBy,
 			AbandonedByName: ord.AbandonedByName,
 			AbandonedAt:     ord.AbandonedAt,
@@ -469,6 +476,9 @@ func (c *ControllerV1) Update(ctx context.Context, req *v1.OrderUpdateReq) (res 
 		if order.Status == 0 {
 			return gerror.New("报价单已废弃，无法修改")
 		}
+		if order.Status == 2 {
+			return gerror.New("报价单已审批，无法修改")
+		}
 
 		// 验证权限：普通管理员、供应商和普通用户只能修改自己创建的报价单
 		if userInfo.UserType == consts.UserTypeAdmin || userInfo.UserType == consts.UserTypeNormalUser || userInfo.UserType == consts.UserTypeSupplier {
@@ -566,19 +576,31 @@ func (c *ControllerV1) Abandon(ctx context.Context, req *v1.OrderAbandonReq) (re
 		return nil, gerror.New("未登录或登录已过期")
 	}
 
-	// 检查报价单是否存在
-	count, err := g.DB().Model("order").
+	// 检查报价单是否存在且处于待审批状态
+	var order struct {
+		Id     uint `json:"id"`
+		Status int  `json:"status"`
+	}
+	err = g.DB().Model("order").
 		Where("id", req.Id).
-		Where("status", 1).
-		Count()
+		Scan(&order)
 	if err != nil {
 		return nil, err
 	}
-	if count == 0 {
-		return nil, gerror.New("报价单不存在或已废弃")
+
+	if order.Id == 0 {
+		return nil, gerror.New("报价单不存在")
 	}
 
-	// 更新报价单状态
+	if order.Status == 0 {
+		return nil, gerror.New("报价单已废弃")
+	}
+
+	if order.Status == 2 {
+		return nil, gerror.New("报价单已审批，无法废弃")
+	}
+
+	// 更新报价单状态为已废弃
 	_, err = g.DB().Model("order").
 		Where("id", req.Id).
 		Data(g.Map{
@@ -978,3 +1000,61 @@ func (c *ControllerV1) Export(ctx context.Context, req *v1.OrderExportReq) (res 
 
 	return res, nil
 }
+
+// Approve 审批报价单
+func (c *ControllerV1) Approve(ctx context.Context, req *v1.OrderApproveReq) (res *v1.OrderApproveRes, err error) {
+	res = &v1.OrderApproveRes{}
+
+	// 获取当前登录用户ID和用户类型
+	userId := auth.GetCurrentUserId(ctx)
+	if userId == 0 {
+		return nil, gerror.New("未登录或登录已过期")
+	}
+
+	// 获取用户信息，检查是否有审批权限（只有超级管理员可以审批）
+	userInfo := auth.GetCurrentUserInfo(ctx)
+	if userInfo.UserType != consts.UserTypeSuperAdmin {
+		return nil, gerror.New("无权限审批，只有超级管理员可以审批报价单")
+	}
+
+	// 检查报价单是否存在且处于待审批状态
+	var order struct {
+		Id     uint `json:"id"`
+		Status int  `json:"status"`
+	}
+
+	err = g.DB().Model("order").
+		Where("id", req.Id).
+		Scan(&order)
+	if err != nil {
+		return nil, err
+	}
+
+	if order.Id == 0 {
+		return nil, gerror.New("报价单不存在")
+	}
+
+	if order.Status == 0 {
+		return nil, gerror.New("报价单已废弃，无法审批")
+	}
+
+	if order.Status == 2 {
+		return nil, gerror.New("报价单已审批，请勿重复审批")
+	}
+
+	// 更新报价单状态为已审批
+	_, err = g.DB().Model("order").
+		Where("id", req.Id).
+		Data(g.Map{
+			"status":      2,
+			"approved_by": userId,
+			"approved_at": gtime.Now(),
+		}).
+		Update()
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+

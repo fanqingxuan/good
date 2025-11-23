@@ -39,3 +39,11 @@ export function abandonOrder(data) {
     data
   })
 }
+
+export function approveOrder(data) {
+  return request({
+    url: '/order/approve',
+    method: 'post',
+    data
+  })
+}
