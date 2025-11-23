@@ -58,7 +58,7 @@ type UserCreateReq struct {
 	ConfirmPassword string `json:"confirmPassword" v:"required|same:Password" dc:"确认密码"`
 	UserType        int    `json:"userType" v:"required|in:1,2,3" dc:"用户类型：1=超级管理员，2=普通管理员，3=普通用户"`
 	RealName        string `json:"realName" v:"required|length:1,100" dc:"真实姓名"`
-	Phone           string `json:"phone" v:"phone" dc:"手机号"`
+	Phone           string `json:"phone" v:"length:11,11" dc:"手机号"`
 }
 
 type UserCreateRes struct {
@@ -71,7 +71,7 @@ type UserUpdateReq struct {
 	Id       uint   `json:"id" v:"required" dc:"用户ID"`
 	UserType int    `json:"userType" v:"required|in:1,2,3" dc:"用户类型：1=超级管理员，2=普通管理员，3=普通用户"`
 	RealName string `json:"realName" v:"required|length:1,100" dc:"真实姓名"`
-	Phone    string `json:"phone" v:"phone" dc:"手机号"`
+	Phone    string `json:"phone" v:"length:11,11" dc:"手机号"`
 }
 
 type UserUpdateRes struct {

@@ -208,6 +208,15 @@ export default {
         callback()
       }
     }
+    const validatePhone = (rule, value, callback) => {
+      if (value === '') {
+        callback(new Error('请输入手机号'))
+      } else if (!/^\d{11}$/.test(value)) {
+        callback(new Error('请输入11位数字的手机号'))
+      } else {
+        callback()
+      }
+    }
 
     return {
       list: null,
@@ -238,7 +247,8 @@ export default {
         password: [{ required: true, validator: validatePass, trigger: 'blur' }],
         confirmPassword: [{ required: true, validator: validateConfirmPass, trigger: 'blur' }],
         userType: [{ required: true, message: '请选择用户类型', trigger: 'change' }],
-        realName: [{ required: true, message: '真实姓名必填', trigger: 'blur' }]
+        realName: [{ required: true, message: '真实姓名必填', trigger: 'blur' }],
+        phone: [{ required: true, validator: validatePhone, trigger: 'blur' }]
       },
       passwordDialogVisible: false,
       passwordForm: {
