@@ -564,7 +564,7 @@ func (c *ControllerV1) ImportTemplate(ctx context.Context, req *v1.ProductImport
 
 	// 构建表头
 	headers := []string{
-		"产品ID", "产品名称*", "产品编号", "单位", "规格",
+		"产品ID", "产品名称*", "产品编号", "单位", "规格型号",
 		"含税价格", "税点", "安装单价", "工时",
 	}
 	// 添加自定义属性列
@@ -682,7 +682,7 @@ func (c *ControllerV1) Import(ctx context.Context, req *v1.ProductImportReq) (re
 
 	// 构建期望的表头（与模板一致）
 	expectedHeaders := []string{
-		"产品ID", "产品名称*", "产品编号", "单位", "规格",
+		"产品ID", "产品名称*", "产品编号", "单位", "规格型号",
 		"含税价格", "税点", "安装单价", "工时",
 	}
 
