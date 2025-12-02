@@ -13,7 +13,7 @@ type OrderListReq struct {
 	Keyword     string `json:"keyword" dc:"工程名称搜索关键字"`
 	StartTime   string `json:"startTime" dc:"开始时间"`
 	EndTime     string `json:"endTime" dc:"结束时间"`
-	Status      int    `json:"status" dc:"状态"`
+	Status      int    `json:"status" d:"-1" dc:"状态：-1全部，0废弃，1待审批，2已审批"`
 }
 
 type OrderListRes struct {
