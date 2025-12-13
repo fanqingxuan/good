@@ -4,18 +4,18 @@
       <el-date-picker
         v-model="dateRange"
         type="daterange"
-        range-separator="至"
-        start-placeholder="开始时间"
-        end-placeholder="结束时间"
+        range-separator="-"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
         class="filter-item"
-        style="width: 340px"
+        style="width: 280px"
         value-format="yyyy-MM-dd"
       />
       <el-select
         v-model="listQuery.status"
         placeholder="状态"
         clearable
-        style="width: 120px"
+        style="width: 100px"
         class="filter-item"
       >
         <el-option label="全部" :value="-1" />
@@ -26,31 +26,18 @@
       <el-input
         v-model="listQuery.orderNo"
         placeholder="报价单号"
-        style="width: 150px;"
+        style="width: 130px;"
         class="filter-item"
       />
       <el-input
         v-model="listQuery.keyword"
         placeholder="工程名称"
-        style="width: 150px;"
+        style="width: 130px;"
         class="filter-item"
       />
-      <el-button
-        class="filter-item"
-        type="primary"
-        icon="el-icon-search"
-        @click="handleFilter"
-      >
-        搜索
-      </el-button>
-      <el-button
-        class="filter-item"
-        type="primary"
-        icon="el-icon-plus"
-        @click="handleCreate"
-      >
-        新增
-      </el-button>
+      <el-button class="filter-item" type="primary" icon="el-icon-search" @click="handleFilter">搜索</el-button>
+      <el-button class="filter-item" type="primary" icon="el-icon-plus" @click="handleCreate">新增</el-button>
+      <el-button class="filter-item" type="success" icon="el-icon-cpu" @click="showCalculator = true">计算器</el-button>
     </div>
 
     <el-table
@@ -67,7 +54,7 @@
           <span class="link-type" @click="handleDetail(row)">{{ row.orderNo }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="工程名称" min-width="150px">
+      <el-table-column label="工程名称" min-width="200px">
         <template slot-scope="{row}">
           <span>{{ row.projectName }}</span>
         </template>
@@ -104,7 +91,7 @@
           <span>{{ row.createdByName }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" width="160px" align="center">
+      <el-table-column label="创建时间" width="180px" align="center">
         <template slot-scope="{row}">
           <span>{{ row.createdAt }}</span>
         </template>
@@ -445,6 +432,9 @@
         </div>
       </div>
     </el-dialog>
+
+    <!-- 安防监控计算器 -->
+    <security-calculator :visible.sync="showCalculator" @created="handleCalculatorCreated" />
   </div>
 </template>
 
@@ -453,10 +443,11 @@ import { getOrderList, getOrderDetail, createOrder, updateOrder, abandonOrder, a
 import { getProductList, getProductDetail } from '@/api/product'
 import { getCustomAttrList } from '@/api/custom-attr'
 import Pagination from '@/components/Pagination'
+import SecurityCalculator from '@/components/SecurityCalculator'
 
 export default {
   name: 'OrderList',
-  components: { Pagination },
+  components: { Pagination, SecurityCalculator },
   data() {
     return {
       list: null,
@@ -509,7 +500,8 @@ export default {
       },
       selectedProducts: [],
       customAttrsForSelect: [],
-      customAttrsForDetail: []
+      customAttrsForDetail: [],
+      showCalculator: false
     }
   },
   computed: {
@@ -1053,6 +1045,10 @@ export default {
           console.error('导出PDF失败:', error)
           this.$message.error('导出PDF失败')
         })
+    },
+    handleCalculatorCreated(order) {
+      // 计算器创建报价单成功后刷新列表
+      this.getList()
     }
   }
 }

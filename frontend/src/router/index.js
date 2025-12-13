@@ -76,6 +76,18 @@ export const constantRoutes = [
         meta: { title: '用户管理', icon: 'el-icon-user', roles: [1] } // 只有超级管理员可见
       }
     ]
+  },
+  {
+    path: '/calculator',
+    component: Layout,
+    children: [
+      {
+        path: 'device-mapping',
+        name: 'DeviceMapping',
+        component: () => import('@/views/calculator/device-mapping'),
+        meta: { title: '设备产品映射', icon: 'el-icon-connection', roles: [1] } // 只有超级管理员可见
+      }
+    ]
   }
 ]
 

@@ -7,6 +7,7 @@ import (
 	"github.com/gogf/gf/v2/net/ghttp"
 	"github.com/gogf/gf/v2/os/gcmd"
 
+	"demo/internal/controller/calculator"
 	"demo/internal/controller/category"
 	"demo/internal/controller/customattr"
 	"demo/internal/controller/hello"
@@ -67,6 +68,11 @@ var (
 					// 订单管理
 					group.Bind(
 						order.NewV1(),
+					)
+
+					// 计算器设备映射管理
+					group.Bind(
+						calculator.NewV1(),
 					)
 				})
 			})

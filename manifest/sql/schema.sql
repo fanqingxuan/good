@@ -228,3 +228,55 @@ ALTER TABLE user ADD COLUMN user_type TINYINT UNSIGNED DEFAULT 1 COMMENT '用户
     AFTER username;
 
 ALTER TABLE product ADD COLUMN install_price DECIMAL(10,2) DEFAULT 0 COMMENT '安装单价' AFTER tax_rate;
+
+-- 计算器设备类型定义表
+CREATE TABLE IF NOT EXISTS `calculator_device_type` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `type_code` varchar(50) NOT NULL COMMENT '类型编码(camera/nvr/hdd/cable等)',
+  `type_name` varchar(100) NOT NULL COMMENT '类型名称',
+  `spec_code` varchar(50) DEFAULT NULL COMMENT '规格编码(如16/32/4tb等)',
+  `spec_name` varchar(100) DEFAULT NULL COMMENT '规格名称(如16路/32路/4TB等)',
+  `sort` int DEFAULT 0 COMMENT '排序',
+  `status` tinyint DEFAULT 1 COMMENT '状态:0禁用,1启用',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_type_spec` (`type_code`, `spec_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='计算器设备类型定义表';
+
+-- 计算器设备类型与产品映射表
+CREATE TABLE IF NOT EXISTS `calculator_device_product` (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `device_type_id` int unsigned NOT NULL COMMENT '设备类型ID',
+  `product_id` int unsigned NOT NULL COMMENT '关联产品ID',
+  `is_default` tinyint DEFAULT 0 COMMENT '是否默认选项:0否,1是',
+  `sort` int DEFAULT 0 COMMENT '排序',
+  `status` tinyint DEFAULT 1 COMMENT '状态:0禁用,1启用',
+  `created_at` datetime DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_device_type` (`device_type_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='设备类型产品映射表';
+
+-- 预置设备类型数据
+INSERT INTO `calculator_device_type` (`type_code`, `type_name`, `spec_code`, `spec_name`, `sort`) VALUES
+-- 摄像机（按分辨率区分）
+('camera', '网络摄像机', '1080p', '1080P', 1),
+('camera', '网络摄像机', '2k', '2K', 2),
+('camera', '网络摄像机', '4k', '4K', 3),
+-- NVR（按路数区分）
+('nvr', '网络硬盘录像机', '16', '16路', 10),
+('nvr', '网络硬盘录像机', '32', '32路', 11),
+('nvr', '网络硬盘录像机', '64', '64路', 12),
+('nvr', '网络硬盘录像机', '128', '128路', 13),
+-- 硬盘（按容量区分）
+('hdd', '监控专用硬盘', '4tb', '4TB', 20),
+('hdd', '监控专用硬盘', '8tb', '8TB', 21),
+('hdd', '监控专用硬盘', '16tb', '16TB', 22),
+-- 线缆
+('cable', '六类网络双绞线', NULL, NULL, 30),
+-- 安装服务
+('install', '安装与调试', NULL, NULL, 40),
+-- 光纤设备
+('fiberCable', '光纤线缆', NULL, NULL, 50),
+('fiberBox', '光纤熔接盒', NULL, NULL, 51),
+('fiberFlange', '光纤法兰', NULL, NULL, 52),
+('fiberPigtail', '尾纤', NULL, NULL, 53),
+('fiberPatch', '光纤跳线', NULL, NULL, 54);
